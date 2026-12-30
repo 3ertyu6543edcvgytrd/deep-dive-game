@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deep Dive · the rare answer wins</title>
+<style>
+:root{--bg:#050a14;--card:#0d2038;--line:#1b3a5c;--tx:#e6f4ff;--mut:#9bb8d1;--cy:#4de1ff;--tl:#2dd4b0;--warn:#ff7a8a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 80% at 50% 0,#0b2a4a,var(--bg) 60%) fixed #050a14;color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#bubbles{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#bubbles span{position:absolute;bottom:-40px;border-radius:50%;border:1px solid #4de1ff55;background:#4de1ff12;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-115vh)}}
+#app{max-width:480px;margin:0 auto;padding:16px;position:relative}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 0 30px #4de1ff14;animation:pop .3s ease}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+h1{font-size:44px;letter-spacing:.18em;margin:8px 0 0;text-align:center;color:var(--cy);text-shadow:0 0 24px #4de1ff88}
+.tag{text-align:center;color:var(--mut);margin:4px 0 18px}
+.btn{display:block;width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);background:#12304f;color:var(--tx);font:600 16px system-ui,sans-serif;margin-top:10px;cursor:pointer}
+.btn.pri{background:linear-gradient(135deg,var(--cy),var(--tl));color:#022;border:0}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.chip:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+select,input[type=text]{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#08162a;color:var(--tx);font-size:18px}
+.bar{height:8px;background:#0a1626;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--tl),var(--cy));transition:width .1s linear}
+.bar.low i{background:var(--warn)}
+.mut{color:var(--mut);font-size:14px}
+.q{font-size:26px;font-weight:700;margin:18px 0 14px;line-height:1.2}
+.sug{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;min-height:38px}
+.chip{padding:8px 12px;border-radius:99px;border:1px solid var(--line);background:#0b2640;color:var(--tx);font-size:15px;cursor:pointer}
+.msg{min-height:22px;color:var(--warn);margin-top:6px;font-size:14px}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.big{font-size:64px;font-weight:800;text-align:center;margin:6px 0;animation:bump .5s}
+@keyframes bump{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}}
+.badge{text-align:center;font-weight:700;font-size:18px}
+.t0{color:#b9c9d8}.t1{color:#6fb7ff}.t2{color:var(--tl)}.t3{color:#c58cff}.t4{color:#ffd45e}.t5{color:var(--warn)}
+.gauge{margin-bottom:6px}.gauge span{font-size:13px;color:var(--mut)}
+.list{list-style:none;margin:12px 0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--cy);border-radius:20px;max-width:440px;width:calc(100% - 32px)}
+dialog::backdrop{background:#000a}
+label.sw{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--mut);font-size:14px}
+:root{--p:0;--dur:1.2s}
+#sea{position:fixed;inset:0;z-index:-1;background:linear-gradient(#1b7fb5 0,#0f5a96 14%,#0a2d55 32%,#061a33 52%,#030b17 75%,#010308 100%);background-size:100% 500%;background-position:50% calc(var(--p)*1%);transition:background-position var(--dur) cubic-bezier(.3,.7,.2,1)}
+#zl{position:absolute;left:0;right:0;top:42%;text-align:center;font:800 22vw/1 system-ui,sans-serif;color:#fff;opacity:.07;white-space:nowrap}
+#fish{position:fixed;left:5%;top:calc(12% + var(--p)*.55%);width:72px;z-index:3;pointer-events:none;transition:top var(--dur) cubic-bezier(.3,.7,.2,1);filter:drop-shadow(0 0 12px #ffb86b88)}
+#fish svg{display:block;width:100%;transform:rotate(90deg);animation:sway 3s ease-in-out infinite alternate}
+#fish.dv svg{animation-duration:.45s}
+@keyframes sway{from{transform:rotate(78deg)}to{transform:rotate(102deg)}}
+h1{color:#fff}.tag{color:#d5ecff}.card{background:#0d2038e6}
+
+
+
+
+
+
+/* ===== UPGRADE: richer ocean + answer celebrations ===== */
+#sea:before,#sea:after{content:"";position:fixed;left:-15%;width:130%;height:35%;pointer-events:none}
+#sea:before{top:-8%;background:radial-gradient(ellipse at 50% 0,#b9f5ff55,transparent 65%);filter:blur(8px)}
+#sea:after{bottom:-5%;background:radial-gradient(ellipse at 50% 100%,#020611aa,transparent 70%)}
+#creatures{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.creature{position:absolute;opacity:.34;filter:drop-shadow(0 0 12px #4de1ff66);font-size:clamp(25px,5vw,48px);animation:drift 18s ease-in-out infinite alternate}
+.c1{top:23%;right:8%;animation-duration:22s}.c2{top:53%;left:8%;animation-duration:17s}
+.c3{top:70%;right:13%;animation-duration:20s}.c4{top:86%;left:22%;animation-duration:25s}
+.c5{top:39%;right:28%;font-size:30px;animation-duration:15s}
+@keyframes drift{0%{transform:translate3d(-12px,8px,0) rotate(-8deg)}100%{transform:translate3d(24px,-22px,0) rotate(9deg)}}
+#app{z-index:2}
+.card{backdrop-filter:blur(9px);border-color:#2b6387;box-shadow:0 12px 42px #0005,0 0 32px #4de1ff18}
+.btn{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 7px 20px #0004}
+.btn:active{transform:translateY(1px)}
+.big.rare-pop{animation:rarepop .7s cubic-bezier(.2,1.5,.4,1);text-shadow:0 0 28px currentColor}
+@keyframes rarepop{0%{transform:scale(.25) rotate(-12deg);opacity:0}65%{transform:scale(1.22) rotate(3deg)}100%{transform:scale(1);opacity:1}}
+.rare-banner{padding:8px 12px;border:1px solid #ffd45e88;border-radius:12px;background:#ffd45e12;color:#ffe28a;text-align:center;font-weight:800;animation:pop .45s ease}
+.meter-note{color:#8feaff;text-align:center;font-size:12px;margin-top:5px}
+.list li{align-items:center}
+@media(max-width:380px){h1{font-size:38px}.card{padding:16px}.q{font-size:23px}}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#bubbles{display:none}}
+
+.party-btn{border-color:#f4b942!important;background:linear-gradient(110deg,#3b245c,#174b63)!important;color:#fff!important;font-weight:800;box-shadow:0 0 18px #f4b94233}
+.party-turn{margin:10px 0;padding:12px;border-radius:14px;text-align:center;font-weight:800;font-size:1.1rem;background:linear-gradient(100deg,#163d57,#45306b);border:1px solid #f4b94288;color:#ffe49a;animation:partyGlow 1.8s ease-in-out infinite alternate}
+.party-hearts{display:flex;justify-content:center;gap:5px;font-size:23px;letter-spacing:2px;margin:8px 0}.party-hearts .lost{filter:grayscale(1);opacity:.22}.party-life-note{text-align:center;color:#ffb7c1;font-size:12px;margin:0 0 8px}.party-eliminated{opacity:.55;text-decoration:line-through}.party-title{text-align:center;font-size:1.35rem;font-weight:900;letter-spacing:2px;color:#ffe49a}
+.party-winner{text-align:center;font-size:1.7rem;font-weight:900;padding:18px 8px;color:#ffe49a;text-shadow:0 0 20px #ffcb4b88}
+.party-mode #bubbles span{border-color:#ffd76b88;background:#ffd76b22}
+.party-mode #sea{filter:hue-rotate(35deg) saturate(1.3)}
+@keyframes partyGlow{from{box-shadow:0 0 5px #f4b94222}to{box-shadow:0 0 22px #f4b94266}}
+
+/* ===== RETRO DAILY DIVE HOME SCREEN ===== */
+body.home-mode{background:#061426;color:#e9f7ff;overflow-x:hidden}
+body.home-mode #app{max-width:none;width:100%;min-height:100vh;padding:0;z-index:4}
+body.home-mode #sea{background:linear-gradient(180deg,#bde7ef 0%,#d7eff0 27%,#8bb9c5 39%,#243e53 49%,#081626 62%,#020812 100%);background-size:100% 100%;background-position:center}
+body.home-mode #sea:before{content:"";position:fixed;inset:0;background:repeating-linear-gradient(0deg,#06162612 0px,#06162612 1px,transparent 1px,transparent 4px),linear-gradient(180deg,transparent 0%,#fff2 35%,#06101d 48%,#01040b 100%);filter:none;z-index:0}
+body.home-mode #sea:after{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 16% 8%,#fff9 0 5%,transparent 17%),radial-gradient(ellipse at 80% 7%,#fff8 0 7%,transparent 20%),linear-gradient(180deg,transparent 36%,#071323cc 58%,#01050c 100%);filter:none}
+body.home-mode #creatures{opacity:.5}
+.home-screen{min-height:100vh;position:relative;padding:14px 22px 36px;display:flex;flex-direction:column;align-items:center}
+.home-top{position:absolute;top:13px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:5}
+.home-tools{display:flex;gap:7px}
+.home-icon{width:38px;height:38px;border:1px solid #071626;background:#172a40dd;color:#c8e5f7;font-size:19px;cursor:pointer;box-shadow:0 2px 0 #0008}
+.home-hero{width:min(620px,94vw);margin:22px auto 0;text-align:center;position:relative;z-index:2}
+.home-hero h1{font-family:ui-monospace,Consolas,monospace;font-size:clamp(48px,8vw,88px);font-weight:950;letter-spacing:.12em;line-height:1;margin:0 0 28px;color:#eafaff;text-shadow:4px 3px 0 #f06a9b,-4px -2px 0 #55dff0,0 0 28px #fff8}
+.home-kicker{font:800 18px ui-monospace,Consolas,monospace;letter-spacing:.42em;color:#43d7e8;margin:0 0 20px;text-shadow:0 1px 0 #fff}
+.home-desc{font:700 13px ui-monospace,Consolas,monospace;letter-spacing:.12em;color:#263f56;text-shadow:0 1px 0 #ffffff99;margin:0 0 92px}
+.home-panel{width:100%;display:flex;flex-direction:column;gap:12px;text-align:left}
+.home-party{position:relative;z-index:8;pointer-events:auto;touch-action:manipulation;width:min(355px,100%);min-height:78px;align-self:flex-start;border:3px solid #4de1ff!important;border-radius:0!important;background:#10213beF!important;color:#f2fbff!important;box-shadow:0 0 0 1px #06101b,0 0 20px #4de1ff44!important;text-align:left;padding:13px 16px!important;margin:0!important;font:900 18px ui-monospace,Consolas,monospace!important;letter-spacing:.12em}
+.home-party small{display:block;font-size:9px;letter-spacing:.2em;color:#7deeff;margin-bottom:5px}
+.home-daily{border:3px solid #4de1ff!important;border-radius:0!important;background:#111f38!important;color:#f3faff!important;box-shadow:0 4px 0 #06101b,0 0 20px #4de1ff33!important;padding:17px!important;margin:0!important;font:900 20px ui-monospace,Consolas,monospace!important;letter-spacing:.18em}
+.home-daily:hover,.home-party:hover{filter:brightness(1.18);transform:translateY(-2px)}
+.home-bottom{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+.home-bottom .btn{width:auto;min-width:105px;margin:0;padding:10px 13px;border-radius:0;background:#101e34dd;border:1px solid #29415c;color:#a9c6dc;font:700 10px ui-monospace,Consolas,monospace;letter-spacing:.12em}
+.home-pack{width:100%;margin-top:2px;padding:10px 12px!important;border-radius:0!important;background:#09182bdd!important;border:1px solid #29415c!important;font:700 12px ui-monospace,Consolas,monospace!important}
+.home-meta{font:700 10px ui-monospace,Consolas,monospace;letter-spacing:.16em;color:#809bb2;text-align:left;margin:2px 0 0}
+.home-speed{display:flex;justify-content:center;margin:10px auto 0!important;color:#9bb8d1!important}
+@media(max-width:600px){.home-screen{padding:16px 15px 28px}.home-hero{margin-top:60px}.home-desc{margin-bottom:58px}.home-hero h1{margin-bottom:20px}.home-kicker{font-size:14px}.home-daily{font-size:16px!important}.home-party{align-self:stretch}}
+
+
+/* ===== PUFFER PARTY LOBBY ===== */
+body.party-lobby{background:#04152a;overflow-x:hidden}
+body.party-lobby #app{max-width:none;width:100%;min-height:100vh;padding:0;z-index:4}
+body.party-lobby #sea{background:radial-gradient(ellipse at 50% 35%,#1b6592 0%,#0b3b68 45%,#04182e 82%,#020a16 100%);background-size:100% 100%}
+body.party-lobby #sea:before{content:"";position:fixed;inset:0;background:repeating-linear-gradient(0deg,#b8edff08 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 100%,#020814aa,transparent 55%);pointer-events:none}
+body.party-lobby #sea:after{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 25%,#010a19aa 100%);pointer-events:none}
+.party-lobby-screen{min-height:100vh;padding:24px clamp(14px,4vw,58px) 40px;position:relative;color:#eaf8ff}
+.party-lobby-top{max-width:1160px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
+.party-lobby-top button,.party-lobby button{cursor:pointer;touch-action:manipulation}
+.party-lobby-top button{background:#08182ddd;color:#cceeff;border:1px solid #173b59;padding:9px 13px;font:700 12px ui-monospace,monospace}
+.party-brand{text-align:center;margin:30px auto 24px;max-width:520px}
+.party-brand h1{font:950 clamp(42px,6vw,66px)/1 ui-monospace,Consolas,monospace;letter-spacing:.13em;margin:0 0 12px;text-shadow:3px 2px 0 #f06a9b,-3px -2px 0 #55dff0}
+.party-brand .kicker{font:800 14px ui-monospace,monospace;letter-spacing:.38em;color:#71eaff;margin:0 0 16px}
+.party-brand p{font:12px/1.7 ui-monospace,monospace;color:#d3e9f8;margin:0 auto;max-width:470px}
+.party-lobby-grid{max-width:930px;margin:28px auto 0;display:grid;grid-template-columns:minmax(270px,1fr) minmax(220px,.78fr) minmax(270px,1fr);gap:20px;align-items:center}
+.party-lobby-panel{background:#071526eF;border:2px solid #102e4b;box-shadow:0 10px 35px #0008;padding:16px;min-width:0}
+.party-lobby-panel h3{font:800 10px ui-monospace,monospace;letter-spacing:.25em;color:#d8efff;margin:0 0 14px;text-transform:uppercase}
+.party-lobby-panel label{display:block;color:#8eb0c8;font:700 10px ui-monospace,monospace;letter-spacing:.16em;margin:10px 0 7px}
+.party-lobby-panel input{border-radius:0;background:#071020;border:1px solid #21415f;font:14px ui-monospace,monospace}
+.party-lobby-panel input#partyJoinCode{display:block;min-width:0;width:100%;color:#fff!important;-webkit-text-fill-color:#fff!important;background:#061426!important;border:2px solid #4de1ff!important;font:900 20px ui-monospace,monospace!important;letter-spacing:.28em!important;text-transform:uppercase;opacity:1!important}
+.party-lobby-panel input#partyJoinCode::placeholder{color:#7594aa!important;-webkit-text-fill-color:#7594aa!important;letter-spacing:.2em}
+.party-avatar-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.party-avatar{min-height:64px;padding:7px 3px;background:#081326;border:1px solid #1d3853;color:#b9d3e7;font:10px ui-monospace,monospace}
+.party-avatar strong{display:block;font-size:23px;margin-bottom:3px}
+.party-avatar.selected{border:2px solid #4de1ff;color:#fff;box-shadow:0 0 13px #4de1ff55}
+.party-counts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.party-count{padding:10px 2px;background:#081326;border:1px solid #1d3853;color:#c3d9e9;font:700 11px ui-monospace,monospace}
+.party-count.selected{border:2px solid #4de1ff;color:#5fe9ff;background:#102944}
+.party-count-note{text-align:center;color:#8faec6;font:10px ui-monospace,monospace;margin:8px 0}
+.party-lobby-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+.party-host-wrap{margin-top:12px}.party-host-main{width:100%;min-height:56px;font-size:13px}.party-host-options{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px;padding:10px;background:#061426;border:1px solid #21415f}.party-host-options[hidden]{display:none}.party-host-options p{grid-column:1/-1;margin:0;color:#9fc4da;font:800 10px ui-monospace,monospace;letter-spacing:.16em}.party-host-options button{min-height:48px}
+.party-action{min-height:48px;background:#10223b;border:2px solid #4de1ff;color:#eafaff;font:800 12px ui-monospace,monospace;letter-spacing:.08em;padding:10px 6px}
+.party-action.primary{background:#12344f;box-shadow:0 0 16px #4de1ff33}
+.party-action.active{border-color:#ff72ad;color:#ffb8d4}
+.party-fish-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:260px;position:relative}
+.party-puffer{font-size:clamp(64px,8vw,100px);filter:drop-shadow(0 14px 8px #00101c);animation:pufferFloat 2.5s ease-in-out infinite}
+.party-shadow{width:90px;height:18px;border-radius:50%;background:#00101c99;filter:blur(3px);margin-top:8px;animation:shadowFloat 2.5s ease-in-out infinite}
+@keyframes pufferFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-18px) rotate(4deg)}}
+@keyframes shadowFloat{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(.75);opacity:.45}}
+.party-fish-caption{font:10px ui-monospace,monospace;letter-spacing:.18em;color:#9edff1;margin-top:18px}
+.party-room-list{max-height:350px;overflow:auto}
+.party-room{display:grid;grid-template-columns:54px 1fr auto;gap:8px;align-items:center;padding:11px 0;border-top:1px solid #19324b}
+.party-room-code{font:900 16px ui-monospace,monospace;letter-spacing:.12em;color:#54eaff}
+.party-room-name{font:700 11px ui-monospace,monospace;color:#e6f5ff}
+.party-room-meta{font:9px ui-monospace,monospace;letter-spacing:.08em;color:#9bb9cd;margin-top:4px}
+.party-room-join{border:0;background:transparent;color:#ff77ae;font:900 10px ui-monospace,monospace;padding:8px 2px}
+.party-room-join:disabled{color:#71879a;cursor:not-allowed}
+.party-local-note{font:10px/1.5 ui-monospace,monospace;color:#8aaac2;margin:12px 0 0}
+@media(max-width:820px){.party-lobby-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.party-fish-stage{grid-column:1/-1;grid-row:1;min-height:120px}.party-puffer{font-size:68px}.party-shadow{width:70px}.party-brand{margin-top:24px}}
+@media(max-width:560px){.party-lobby-grid{grid-template-columns:1fr}.party-fish-stage{grid-column:auto;grid-row:auto;min-height:120px}.party-room-list{max-height:240px}.party-brand{margin-bottom:12px}.party-lobby-screen{padding:16px 12px 28px}}
+.party-hotpotato{display:grid;gap:12px;text-align:center}.party-category{font:900 clamp(20px,4vw,30px) ui-monospace,monospace;color:#e8faff;letter-spacing:.05em;padding:12px;border:1px solid #4de1ff55;background:#071a2ddd}.party-fuse{height:12px;background:#172b42;border:1px solid #4de1ff66;overflow:hidden}.party-fuse i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#4de1ff,#f5d35e,#ff5b82);transition:width .12s linear}.party-potato-fish{font-size:76px;filter:drop-shadow(0 0 18px #4de1ff66);animation:pufferFloat 1.1s ease-in-out infinite}.party-potato-fish.tense{animation:pufferFloat .35s ease-in-out infinite;filter:drop-shadow(0 0 22px #ff5b8266)}.party-rarity{height:10px;background:#172b42;border:1px solid #e9c85b66}.party-rarity i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4de1ff,#e9c85b)}.party-statline{display:flex;justify-content:space-between;gap:8px;color:#a9c7dc;font:11px ui-monospace,monospace}.party-answer-log{max-height:115px;overflow:auto;text-align:left;font:11px/1.6 ui-monospace,monospace;color:#a8c9dc}.party-turn-input{width:100%;box-sizing:border-box;background:#071020!important;border:1px solid #4de1ff!important;color:#fff!important;padding:14px!important;font:16px ui-monospace,monospace!important}
+
+
+
+/* ===== PUFFER PARTY LIVE ARENA (reference-inspired match screen) ===== */
+body.party-mode{overflow:hidden;background:#03162a}
+body.party-mode #app{max-width:none;width:100%;min-height:100vh;padding:0;z-index:4}
+body.party-mode #sea{background:linear-gradient(180deg,#07518a 0%,#073b6c 34%,#052b50 65%,#03172d 100%);background-size:100% 100%;filter:saturate(1.12)}
+body.party-mode #sea:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 28%,#4bc6ee22,transparent 52%),repeating-linear-gradient(0deg,#b6efff0c 0 1px,transparent 1px 4px);filter:none}
+body.party-mode #sea:after{content:"";position:fixed;inset:0;background:linear-gradient(180deg,#00132711 0%,transparent 45%,#000a 100%);filter:none}
+body.party-mode #creatures{opacity:.18}
+.party-arena{height:100vh;min-height:620px;position:relative;overflow:hidden;color:#e6f7ff;font-family:ui-monospace,Consolas,monospace;background:radial-gradient(ellipse at 50% 50%,#2c85ad33,transparent 60%)}
+.party-arena:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#b9f0ff09 0 1px,transparent 1px 4px)}
+.party-hud{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(720px,65vw);display:flex;justify-content:space-between;align-items:flex-start;z-index:5;pointer-events:none}
+.party-hud-box{background:#06182de8;border:1px solid #1a537a;padding:8px 14px;min-width:105px;box-shadow:0 5px 18px #0005}
+.party-hud-box small{display:block;font-size:9px;letter-spacing:.24em;color:#8ca9c1}
+.party-hud-box strong{display:block;font-size:22px;color:#4de1ff;letter-spacing:.12em}
+.party-hud-box.right{text-align:right}.party-hud-box.right strong{color:#ff6d9b}
+.party-category-card{position:absolute;z-index:4;top:15%;left:50%;transform:translateX(-50%);width:min(520px,76vw);background:#07182deF;border:1px solid #315a78;padding:15px 20px 13px;box-shadow:0 12px 28px #0007}
+.party-category-card small{display:block;color:#ef6caa;font-size:11px;letter-spacing:.28em;margin-bottom:7px}
+.party-category-card h2{font-size:clamp(17px,2vw,25px);line-height:1.35;margin:0;color:#f1f8ff;font-weight:800}
+.party-category-card p{margin:8px 0 0;color:#8fa9bf;font-size:10px;letter-spacing:.12em}
+.party-players{position:absolute;inset:0;z-index:2;pointer-events:none}
+.party-player-token{position:absolute;width:150px;text-align:center;transform:translate(-50%,-50%);transition:opacity .2s}
+.party-player-token.active .party-player-avatar{filter:drop-shadow(0 0 14px #ff4d9a);transform:translateY(-5px) scale(1.08)}
+.party-player-token.out{opacity:.3;filter:grayscale(1)}
+.party-player-avatar{font-size:42px;line-height:1.1;display:block;transition:.2s;filter:drop-shadow(0 8px 4px #0008)}
+.party-player-platform{width:66px;height:28px;margin:-2px auto 4px;border-radius:50% 50% 35% 35%;background:linear-gradient(180deg,#254b64,#071629);border:2px solid #2e6983;box-shadow:0 8px 15px #0007,inset 0 3px 0 #65c6d455}
+.party-player-name{font-size:11px;letter-spacing:.08em;color:#d8efff;text-shadow:0 2px 4px #000}
+.party-player-hearts{font-size:13px;color:#ff6498;letter-spacing:1px;white-space:nowrap}
+.party-player-hearts .empty{opacity:.2}
+.party-player-token .turn-mark{font-size:9px;color:#ff72ad;letter-spacing:.2em}
+.party-puffer-center{position:absolute;z-index:3;left:50%;top:60%;transform:translate(-50%,-50%);text-align:center;pointer-events:none}
+.party-puffer-live{font-size:clamp(54px,7vw,88px);display:block;filter:drop-shadow(0 12px 8px #0007);animation:pufferFloat 1.1s ease-in-out infinite}
+.party-puffer-live.tense{animation:pufferFloat .3s ease-in-out infinite;filter:drop-shadow(0 0 24px #ff527c)}
+.party-puffer-shadow{height:12px;width:76px;border-radius:50%;background:#0007;margin:0 auto}
+.party-answer-bubble{position:absolute;left:50%;top:73%;transform:translateX(-50%);z-index:3;max-width:220px;background:#10152eeF;border:1px solid #6b4d9d;padding:7px 12px;color:#bca2ff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.party-fuse-mini{position:absolute;top:calc(15% + 137px);left:50%;transform:translateX(-50%);width:min(520px,76vw);height:4px;background:#142c43;z-index:4}
+.party-fuse-mini i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#50e6ff,#ffd45d,#ff4e83)}
+.party-chat{position:absolute;right:14px;top:22%;bottom:16%;width:220px;z-index:5;background:#061426eF;border:1px solid #244a69;padding:12px;display:flex;flex-direction:column;box-shadow:0 8px 25px #0006}
+.party-chat h3{font-size:10px;letter-spacing:.25em;margin:0 0 12px;color:#d9efff}
+.party-chat-list{flex:1;overflow:auto;font-size:10px;line-height:1.8;color:#90abc1}
+.party-chat-line{border-bottom:1px solid #18334b;padding:3px 0}
+.party-chat-compose{display:flex;gap:5px;margin-top:8px}
+.party-chat-compose input{min-width:0;padding:8px!important;font-size:11px!important}
+.party-chat-compose button{padding:6px 8px;background:#172e4a;color:#d8efff;border:1px solid #315a78;cursor:pointer}
+.party-bottom-bar{position:absolute;z-index:6;left:0;right:0;bottom:0;min-height:112px;background:linear-gradient(180deg,#061425d9,#020a16f5);display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 250px 20px 20px}
+.party-my-heart{width:52px;height:52px;border:2px solid #355b78;border-radius:50%;display:grid;place-items:center;color:#ff6c9a;font-size:20px;background:#07172a}
+.party-input-wrap{width:min(560px,56vw)}
+.party-input-wrap label{display:block;font-size:10px;letter-spacing:.2em;color:#ef6b9f;margin:0 0 6px 8px}
+.party-input-wrap input{height:52px;border:1px solid #4de1ff!important;border-radius:0!important;background:#071426!important;font:16px ui-monospace,monospace!important}
+.party-send{height:52px;min-width:94px;border:1px solid #ff6d9b;background:#b84268;color:#160b18;font:900 13px ui-monospace,monospace;letter-spacing:.12em;cursor:pointer}
+.party-send:disabled{opacity:.5;cursor:default}
+.party-bottom-status{position:absolute;left:50%;bottom:116px;transform:translateX(-50%);z-index:5;color:#ff83b2;font-size:10px;letter-spacing:.12em;white-space:nowrap}
+.party-leave{position:absolute;left:14px;top:14px;z-index:8;background:#06172bd9;color:#d5edff;border:1px solid #315a78;padding:8px 11px;cursor:pointer}
+.party-muted-count{font-size:10px;color:#7fa2bd;letter-spacing:.14em}
+@media(max-width:800px){.party-chat{right:8px;top:auto;bottom:130px;width:160px;height:150px}.party-category-card{top:13%;width:84vw}.party-fuse-mini{top:calc(13% + 132px);width:84vw}.party-hud{width:90vw}.party-bottom-bar{padding-right:12px}.party-input-wrap{width:min(560px,60vw)}.party-player-token{width:105px}.party-player-avatar{font-size:34px}}
+@media(max-width:560px){.party-arena{min-height:650px}.party-chat{display:none}.party-category-card{top:13%;padding:11px 13px}.party-fuse-mini{top:calc(13% + 125px)}.party-player-token{width:82px}.party-player-avatar{font-size:28px}.party-player-name{font-size:9px}.party-player-hearts{font-size:10px}.party-puffer-center{top:58%}.party-bottom-bar{min-height:100px;gap:6px;padding:12px 8px}.party-my-heart{width:40px;height:40px;font-size:16px}.party-input-wrap{width:calc(100% - 145px)}.party-input-wrap input{height:46px;font-size:13px!important}.party-send{height:46px;min-width:72px;font-size:11px}.party-bottom-status{bottom:104px;font-size:9px}.party-leave{top:8px;left:8px}}
+
+
+/* ===== LOCAL ADMIN PANEL ===== */
+#fathomAdmin{position:fixed;inset:0;z-index:99999;background:#020914dd;display:none;place-items:center;padding:16px;backdrop-filter:blur(8px)}
+#fathomAdmin.open{display:grid}
+#fathomAdmin .admin-card{width:min(520px,96vw);max-height:88vh;overflow:auto;background:linear-gradient(160deg,#102b43,#071321);border:1px solid #55dfff88;border-radius:18px;padding:20px;color:#eaf8ff;box-shadow:0 20px 80px #000b;font-family:inherit}
+#fathomAdmin h2{margin:0 0 5px;color:#75e8ff;letter-spacing:.08em}
+#fathomAdmin .admin-sub{color:#9dbbd0;font-size:12px;margin:0 0 16px}
+#fathomAdmin label{display:block;color:#a9c9dd;font-size:11px;letter-spacing:.12em;margin:13px 0 6px}
+#fathomAdmin select,#fathomAdmin input[type=number]{width:100%;box-sizing:border-box;background:#061321;color:#fff;border:1px solid #3b7895;border-radius:9px;padding:10px}
+#fathomAdmin input[type=range]{width:100%;accent-color:#54dfff}
+#fathomAdmin .admin-row{display:flex;gap:8px;flex-wrap:wrap}
+#fathomAdmin button{border:1px solid #4a9bb7;background:#12344b;color:#eafaff;border-radius:9px;padding:10px 12px;font-weight:800;cursor:pointer}
+#fathomAdmin button:hover{filter:brightness(1.25)}
+#fathomAdmin .admin-danger{border-color:#ff6688;background:#512037}
+#fathomAdmin .admin-good{border-color:#6be3ac;background:#124435}
+#fathomAdmin .admin-close{float:right;background:#44243a;border-color:#a85c7d}
+#fathomAdmin .admin-status{min-height:18px;color:#8ef0c0;font-size:12px;margin-top:12px}
+#fathomAdmin .admin-tip{font-size:11px;color:#86a8bf;line-height:1.5;margin-top:14px}
+
+
+/* ===== CLASSIC DEEP DIVE GAMEPLAY — based on the supplied recording ===== */
+body.dive-mode{overflow:hidden;background:#061b2d;color:#edf7ff}
+body.dive-mode #app{max-width:none;width:100%;height:100vh;min-height:540px;padding:0;z-index:4}
+body.dive-mode #app>.card{width:min(480px,calc(100% - 24px));margin:24px auto;background:#07182df2;border:1px solid #315a78;border-radius:2px;color:#edf7ff}
+body.dive-mode #sea{background:linear-gradient(180deg,#d7edf0 0%,#c8e5e9 34%,#91bac5 35%,#1d526d 36%,#0c3553 53%,#06233d 100%);background-size:100% 100%;background-position:center;transition:background-position 1.2s ease}
+body.dive-mode #sea:before{content:"";position:fixed;inset:0;background:repeating-linear-gradient(0deg,#06162612 0 1px,transparent 1px 4px),linear-gradient(180deg,#fff3 0 34%,transparent 35%);filter:none}
+body.dive-mode #sea:after{content:"";position:fixed;inset:0;background:linear-gradient(180deg,transparent 32%,#00172b22 38%,#00101d22 100%);filter:none}
+body.dive-mode #zl{top:45%;font:900 clamp(100px,19vw,250px)/1 ui-monospace,monospace;color:#d8f5ff;opacity:.045}
+body.dive-mode #creatures{opacity:.2}
+body.dive-mode #fish{left:74%;right:auto;top:36%;width:76px;opacity:1;z-index:9;filter:drop-shadow(0 0 16px #ff4f91);transition:top 1.7s cubic-bezier(.16,.72,.22,1),left 1.7s cubic-bezier(.16,.72,.22,1),filter .5s;animation:diveFishBob .55s ease-in-out infinite alternate}
+body.dive-mode #fish:after{content:"";position:absolute;width:58px;height:12px;right:25px;top:15px;border-radius:50%;background:linear-gradient(90deg,transparent,#ff65ad88,transparent);filter:blur(5px);transform:rotate(-8deg);animation:fishTrail .65s ease-in-out infinite alternate}
+@keyframes diveFishBob{from{margin-top:-5px;transform:translateX(0) rotate(-3deg)}to{margin-top:6px;transform:translateX(-8px) rotate(4deg)}}
+@keyframes fishTrail{from{opacity:.25;transform:translateX(3px) scaleX(.65) rotate(-8deg)}to{opacity:.95;transform:translateX(-9px) scaleX(1.2) rotate(-8deg)}}
+body.dive-mode #fish.dv svg path:first-child{transform-box:fill-box;transform-origin:100% 50%;animation:fishFinFlap .11s ease-in-out infinite alternate}body.dive-mode #fish.dv svg path:nth-of-type(3),body.dive-mode #fish.dv svg path:nth-of-type(4){transform-box:fill-box;transform-origin:50% 50%;animation:fishSideFin .18s ease-in-out infinite alternate}
+@keyframes fishFinFlap{from{transform:rotate(-32deg) scaleY(.72)}to{transform:rotate(32deg) scaleY(1.28)}}@keyframes fishSideFin{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+body.dive-mode #fish svg{filter:hue-rotate(300deg) saturate(1.8)}
+/* Reference-style rarity depth bands and floating answer tag */
+.answer-sink-tag{position:fixed;z-index:40;left:calc(var(--fish-left,72vw) - 8px);top:var(--fish-top,48vh);transform:translate(-50%,-50%) rotate(-9deg);padding:8px 15px;background:#101b30eF;border:1px solid #9bbbd0aa;color:#f0f5ff;font:900 clamp(13px,2vw,19px) ui-monospace,monospace;letter-spacing:.13em;text-shadow:0 0 10px #c6e8ff66;box-shadow:0 8px 24px #0008;white-space:nowrap;pointer-events:none;animation:answerSink 1.65s cubic-bezier(.22,.7,.2,1) forwards}
+@keyframes answerSink{0%{opacity:0;translate:0 -22px;scale:.78;rotate:-5deg}14%{opacity:1;translate:0 0;scale:1;rotate:-9deg}78%{opacity:1;translate:-14px 115px;scale:.94;rotate:-12deg}100%{opacity:0;translate:-22px 175px;scale:.86;rotate:-15deg}}
+/* Strong, always-visible movement matching the reference dive */
+.dive-boat{animation:boatRide 4s ease-in-out infinite alternate;transform-origin:50% 100%}
+.dive-boat .flag{transform-origin:left center;animation:flagFlap .42s ease-in-out infinite alternate}
+@keyframes boatRide{from{transform:translateX(-3px) rotate(-.45deg)}to{transform:translateX(3px) rotate(.45deg)}}
+@keyframes boatBob{from{transform:translateY(-5px) rotate(-1deg)}to{transform:translateY(5px) rotate(1deg)}}
+@keyframes flagFlap{from{clip-path:polygon(0 0,100% 8%,76% 55%,100% 100%,0 100%)}to{clip-path:polygon(0 0,82% 0,100% 52%,82% 100%,0 100%)}}
+.dive-screen{animation:seaDrift 7s ease-in-out infinite alternate,scenePulse 10s linear infinite}
+@keyframes scenePulse{0%,100%{filter:brightness(1)}50%{filter:brightness(.88)}}
+.dive-surface:before{content:"";position:absolute;inset:-8px 0 auto;height:20px;background:repeating-linear-gradient(90deg,transparent 0 24px,#8ceaff66 25px 48px,transparent 49px 72px);animation:waveShimmer 1.8s linear infinite}
+@keyframes waveShimmer{from{transform:translateX(0)}to{transform:translateX(-72px)}}
+.dive-plankton i{opacity:.75;animation-duration:calc(var(--t) * .55)!important}
+.dive-life span{opacity:.72;animation-duration:calc(var(--t) * .65)!important;translate:0 calc(var(--dive-scroll,0vh) * -0.42);transition:translate 1.7s cubic-bezier(.16,.72,.22,1)}
+.dive-bubbles{position:absolute;inset:38% 0 0;z-index:3;overflow:hidden;pointer-events:none}
+.dive-bubbles i{position:absolute;bottom:-30px;left:var(--x);width:var(--s);height:var(--s);border:1px solid #a7efff99;border-radius:50%;background:#a7efff22;box-shadow:0 0 8px #8deaff66;animation:bubbleRise var(--t) linear infinite;animation-delay:var(--delay)}
+@keyframes bubbleRise{0%{transform:translate3d(0,0,0) scale(.65);opacity:0}12%{opacity:.8}80%{opacity:.55}100%{transform:translate3d(28px,-110vh,0) scale(1.5);opacity:0}}
+.dive-screen:after{content:"";position:absolute;inset:38% 0 0;z-index:1;pointer-events:none;background:repeating-linear-gradient(178deg,transparent 0 75px,#5bd8ff18 76px 78px,transparent 79px 150px);background-position:0 var(--dive-scroll,0vh);animation:waterCurrent 3.8s linear infinite;transition:background-position 1.7s cubic-bezier(.16,.72,.22,1)}
+@keyframes waterCurrent{from{background-position:0 0}to{background-position:120px 300px}}
+.dive-screen{height:100vh;min-height:540px;position:relative;overflow:hidden;font-family:ui-monospace,Consolas,monospace;color:#e8f5ff;background:linear-gradient(180deg,#d8eef0 0 35%,#164766 35.2%,#092c49 60%,#04182c 100%);background-size:100% 115%;animation:seaDrift 12s ease-in-out infinite alternate}
+@keyframes seaDrift{from{background-position:0 0}to{background-position:0 100%}}
+.dive-screen:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#c5f1ff0a 0 1px,transparent 1px 4px);z-index:1}
+
+/* Animated plankton, bubbles and small sea life in the dive scene */
+.dive-plankton{position:absolute;inset:40% 0 14%;z-index:2;overflow:hidden;pointer-events:none}
+.dive-plankton i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:#b8f7ff;box-shadow:0 0 8px 2px #71eaff99;opacity:.0;animation:plankton-drift var(--t) linear infinite;animation-delay:var(--delay)}
+@keyframes plankton-drift{0%{transform:translate3d(0,28px,0) scale(.5);opacity:0}15%{opacity:.8}80%{opacity:.45}100%{transform:translate3d(22px,-130px,0) scale(1.25);opacity:0}}
+.dive-life{position:absolute;inset:40% 0 16%;z-index:2;pointer-events:none;overflow:hidden}
+.dive-life span{position:absolute;opacity:.42;filter:drop-shadow(0 0 8px #5bdfff66);animation:life-drift var(--t,12s) ease-in-out infinite alternate}
+.dive-life .jelly{left:17%;top:30%;font-size:25px;--t:9s}
+.dive-life .turtle{right:17%;top:56%;font-size:30px;--t:16s}
+.dive-life .littlefish{left:62%;top:70%;font-size:19px;--t:8s}
+.dive-life .ray{left:38%;top:16%;font-size:32px;--t:19s}
+@keyframes life-drift{from{transform:translate3d(-14px,8px,0)}to{transform:translate3d(18px,-12px,0)}}
+.dive-surface{position:absolute;left:-3%;right:-3%;top:34%;opacity:calc(1 - var(--ocean,0));transition:opacity 1.7s cubic-bezier(.16,.72,.22,1);height:9%;background:linear-gradient(180deg,#1b5874 0%,#0b3553 25%,#0b3553 100%);clip-path:polygon(0 12%,8% 19%,16% 9%,24% 17%,33% 8%,42% 18%,50% 9%,59% 17%,68% 8%,77% 17%,86% 7%,94% 16%,100% 8%,100% 100%,0 100%);z-index:2;animation:surfaceWave 4s ease-in-out infinite alternate}
+@keyframes surfaceWave{from{transform:translateX(-1.2%) translateY(0)}to{transform:translateX(1.2%) translateY(5px)}}
+
+.dive-zone-label{position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:6;padding:6px 12px;border:1px solid #8deeff55;background:#041a2bdc;color:#a9efff;font-size:10px;letter-spacing:.22em;text-transform:uppercase;white-space:nowrap;box-shadow:0 4px 16px #00101c66}
+.dive-screen.zone-twilight{background:linear-gradient(180deg,#b8d9df 0 35%,#17425f 35.2%,#082c4c 60%,#03172d 100%)}
+.dive-screen.zone-midnight{background:linear-gradient(180deg,#7799b0 0 35%,#123957 35.2%,#061f3c 60%,#020f25 100%)}
+.dive-screen.zone-plankton{background:linear-gradient(180deg,#587e9c 0 35%,#123452 35.2%,#061b37 60%,#020b20 100%)}
+.dive-screen.zone-deepcut{background:linear-gradient(180deg,#365b7d 0 35%,#102b4a 35.2%,#04162f 60%,#01091c 100%)}
+.dive-screen.zone-abyss{background:linear-gradient(180deg,#243c65 0 35%,#0a2140 35.2%,#020f2b 60%,#010617 100%)}
+.dive-screen.zone-hadal{background:linear-gradient(180deg,#172a52 0 35%,#071633 35.2%,#01091f 60%,#00040f 100%)}
+.dive-screen.zone-plankton .dive-plankton i{background:#c9ff8b;box-shadow:0 0 11px 3px #b7ff6b99}
+.dive-screen.zone-deepcut .dive-life span,.dive-screen.zone-abyss .dive-life span{opacity:.65;filter:drop-shadow(0 0 12px #8c9effaa)}
+.dive-boat{position:absolute;top:calc(34% - 72px - var(--boat-rise,0vh));left:25%;width:155px;height:72px;z-index:3;opacity:1;transition:top 1.7s cubic-bezier(.16,.72,.22,1);filter:drop-shadow(0 5px 2px #00101c66)}
+.dive-boat .hull{position:absolute;bottom:0;left:0;width:100%;height:25px;background:#081b2b;clip-path:polygon(0 0,100% 0,85% 100%,15% 100%)}
+.dive-boat .cabin{position:absolute;bottom:22px;left:40px;width:75px;height:22px;background:#081b2b;clip-path:polygon(0 100%,10% 0,78% 0,100% 100%)}
+.dive-boat .mast{position:absolute;bottom:39px;left:80px;width:5px;height:45px;background:#081b2b}
+.dive-boat .flag{position:absolute;left:85px;top:0;width:31px;height:20px;background:#ec4d91;clip-path:polygon(0 0,100% 0,75% 55%,100% 100%,0 100%)}
+/* Deep down: the sky is replaced by water so the whole screen is ocean */
+.dive-sea-fill{position:absolute;inset:0 0 45% 0;z-index:1;pointer-events:none;opacity:var(--ocean,0);transition:opacity 1.7s cubic-bezier(.16,.72,.22,1);background:linear-gradient(180deg,var(--sea-top,#164766) 0,var(--sea-top,#164766) 75%,transparent 100%)}
+.dive-screen.zone-twilight{--sea-top:#17425f}
+.dive-screen.zone-midnight{--sea-top:#123957}
+.dive-screen.zone-plankton{--sea-top:#123452}
+.dive-screen.zone-deepcut{--sea-top:#102b4a}
+.dive-screen.zone-abyss{--sea-top:#0a2140}
+.dive-screen.zone-hadal{--sea-top:#071633}
+.dive-fauna{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.fauna{position:absolute;left:0;opacity:var(--op,.9);transition:opacity 1.4s;will-change:transform;animation:faunaCross var(--fd) linear var(--fdl) forwards}
+.fauna.leaving{opacity:0!important}
+.fauna i{display:block;font-style:normal;line-height:1;font-size:var(--sz);filter:var(--fx);transform:scaleX(var(--flip,1));animation:faunaBob var(--bob) ease-in-out infinite alternate}
+@keyframes faunaCross{from{transform:translate3d(var(--x0),0,0)}to{transform:translate3d(var(--x1),var(--dy),0)}}
+@keyframes faunaBob{from{translate:0 -6px}to{translate:0 6px}}
+.dive-hud{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:min(650px,78vw);display:flex;justify-content:space-between;align-items:flex-start;z-index:5;pointer-events:none}
+.dive-hud-box{background:#06182deF;border:1px solid #315a78;padding:7px 13px;min-width:105px;box-shadow:0 5px 18px #0004}
+.dive-hud-box small{display:block;font-size:9px;letter-spacing:.25em;color:#9bb5c8}
+.dive-hud-box strong{display:block;font-size:21px;color:#56e8ee}
+.dive-hud-box.score{text-align:right}.dive-hud-box.score strong{color:#f45d9b}
+.dive-progress{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;width:130px;text-align:center}
+.dive-progress-track{display:flex;gap:4px;height:10px}.dive-progress-track i{display:block;flex:1;background:#06182d;border:1px solid #0b263d}.dive-progress-track i.done{background:#ec579b;border-color:#ec579b}
+.dive-progress small{font-size:8px;letter-spacing:.16em;color:#233e53}
+.dive-prompt{position:absolute;z-index:5;top:43%;left:50%;transform:translate(-50%,-50%);animation:promptRise .75s cubic-bezier(.16,.8,.25,1) both;width:min(440px,72vw);padding:18px 21px;background:#07182deF;border:1px solid #234967;box-shadow:0 12px 30px #00101c66}
+.dive-prompt small{display:block;color:#ed5798;font-size:10px;letter-spacing:.3em;margin-bottom:10px}
+.dive-prompt h2{font-size:clamp(18px,2.1vw,27px);line-height:1.35;margin:0;color:#f0f6fb;font-weight:800}
+.dive-prompt p{font-size:9px;letter-spacing:.16em;color:#9ab1c3;margin:10px 0 0}
+.dive-bottom{position:absolute;z-index:6;bottom:0;animation:answerDock .65s .18s cubic-bezier(.16,.8,.25,1) both;left:0;right:0;min-height:116px;background:linear-gradient(180deg,#061426c9,#020a16f5);display:flex;align-items:center;justify-content:center;padding:18px 18px 24px}
+.dive-answer-wrap{width:min(600px,75vw);display:flex;gap:8px;align-items:center}
+.dive-answer-wrap input{height:48px;border:1px solid #53718b!important;border-radius:0!important;background:#071426!important;font:16px ui-monospace,monospace!important;padding:10px 14px!important}
+.dive-send{height:48px;min-width:76px;border:1px solid #ed5798;background:#c44279;color:#fff;font:900 12px ui-monospace,monospace;letter-spacing:.1em;cursor:pointer}
+.dive-timer{position:absolute;bottom:124px;left:50%;transform:translateX(-50%);z-index:5;background:#061426df;border:1px solid #294761;padding:6px 14px;font-size:10px;letter-spacing:.16em;color:#a9c4d8;white-space:nowrap}
+.dive-timer .bar{display:none}
+.dive-msg{position:absolute;bottom:175px;left:50%;transform:translateX(-50%);z-index:5;color:#ff9abb;font-size:11px;text-align:center;min-height:16px;text-shadow:0 2px 4px #001}
+@keyframes answerHit{0%{box-shadow:0 12px 30px #00101c66}45%{box-shadow:0 0 28px #ff5b9caa;border-color:#ff79b5}100%{box-shadow:0 12px 30px #00101c66}}
+.dive-prompt.answer-hit{animation:answerHit .65s ease-out}
+@keyframes promptRise{from{opacity:0;transform:translate(-50%,-35%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes answerDock{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.dive-hud{width:94vw}.dive-hud-box{min-width:76px;padding:6px 8px}.dive-hud-box strong{font-size:17px}.dive-progress{top:58px}.dive-boat{left:12%;transform:scale(.78);transform-origin:left bottom}.dive-prompt{top:46%;width:86vw;padding:15px}.dive-bottom{min-height:100px;padding:12px 8px}.dive-answer-wrap{width:100%}.dive-answer-wrap input{font-size:14px!important}.dive-timer{bottom:108px}.dive-msg{bottom:157px}}
+
+
+/* Keep the points panel over the existing dive scene; never replace the ocean with a surface backdrop. */
+.dive-result-panel{position:absolute;z-index:50;top:16px;left:50%;transform:translateX(-50%);width:min(650px,calc(100% - 28px));max-height:calc(100% - 32px);overflow-y:auto;overscroll-behavior:contain}
+.dive-result-panel .card{background:#0d2038f2;border:1px solid #315a78;box-shadow:0 12px 38px #00101dcc;backdrop-filter:blur(7px)}
+.dive-result-panel .btn{margin-bottom:0}
+
+/* Remove the animated horizontal depth/current lines from the dive scene. */
+.dive-screen:after{background:none!important;animation:none!important}
+
+/* Deep Dive: visible right-side depth meter and underwater-only dive scene */
+.vertical-depth-meter{position:absolute;z-index:30;right:clamp(9px,1.3vw,18px);top:50%;transform:translateY(-42%);width:54px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 5px;border:1px solid #9beaff99;border-radius:11px;background:#03182be8;box-shadow:0 5px 18px #00101c99;backdrop-filter:blur(5px);color:#e9faff;text-align:center;pointer-events:none}
+.vdm-heading{font:900 8px/1 ui-monospace,monospace;letter-spacing:.12em;color:#9cecff}
+.vdm-track{position:relative;width:9px;height:min(25vh,190px);min-height:105px;margin-right:31px;border:1px solid #8ceaff99;border-radius:99px;background:linear-gradient(180deg,#123f58,#03101f);overflow:visible;box-shadow:inset 0 0 7px #0009}
+.vdm-track:before{content:"";position:absolute;inset:0;border-radius:99px;background:repeating-linear-gradient(to bottom,transparent 0 18px,#b9f6ff66 19px 20px)}
+.vdm-track i{position:absolute;left:0;right:0;bottom:0;height:0%;border-radius:99px;background:linear-gradient(to top,#ffb86b,#71eaff);box-shadow:0 0 9px #70eaff99;transition:height 1.2s cubic-bezier(.3,.7,.2,1)}
+.vdm-tick{position:absolute;left:14px;width:34px;text-align:left;font:700 7px ui-monospace,monospace;color:#e2f7ff;white-space:nowrap;text-shadow:0 1px 4px #001}
+.vdm-top{top:0}.vdm-mid{top:50%;transform:translateY(-50%)}.vdm-bottom{bottom:0}
+#depthMeterValue{font:900 10px ui-monospace,monospace;color:#fff;white-space:nowrap}
+/* Start with the surface visible; as depth increases, the sea-fill covers the sky.
+   The surface fades naturally after the dive begins, so later prompts stay underwater. */
+.dive-screen{background:linear-gradient(180deg,#d8eef0 0 35%,#164766 35.2%,#092c49 60%,#04182c 100%);background-size:100% 115%;animation:seaDrift 12s ease-in-out infinite alternate}
+.dive-screen .dive-surface{pointer-events:none}
+.dive-screen:after{background:none!important;animation:none!important}
+body.dive-mode #fish{top:46%;left:70%;}
+@media(max-width:600px){.vertical-depth-meter{right:5px;top:46%;width:46px;padding:7px 4px;gap:5px}.vdm-track{height:min(23vh,160px);min-height:95px;margin-right:27px}.vdm-tick{font-size:6px;left:12px;width:31px}.vdm-heading{font-size:7px}#depthMeterValue{font-size:9px}.dive-prompt{max-width:calc(100% - 72px)}}
+
+
+.party-host-wrap{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+.party-host-wrap #partyHostPublic{min-height:54px;font-size:13px}
+.party-host-wrap #partyHostPrivate{min-height:42px}
+\n</style><script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style id="deep-dive-boat-water-fix">
+/* Boat sits partly in the surface at the start, then the rising water hides it on deep dives. */
+.dive-boat{top:calc(35% - 55px)!important;z-index:3!important;opacity:1!important;animation:deepDiveBoatRock 3.8s ease-in-out infinite!important;transform-origin:50% 100%;transition:top 2.8s cubic-bezier(.16,.72,.22,1)!important;will-change:top,transform}
+@keyframes deepDiveBoatRock{0%,100%{transform:translate3d(-2px,-2px,0) rotate(-.65deg)}50%{transform:translate3d(2px,2px,0) rotate(.65deg)}}
+.dive-sea-fill{inset:0!important;z-index:4!important;opacity:var(--ocean,0)!important;transition:opacity 2.8s cubic-bezier(.16,.72,.22,1)!important;background:linear-gradient(180deg,var(--sea-top,#164766) 0%,var(--sea-top,#164766) 42%,#04182c 100%)!important;pointer-events:none}
+.dive-surface{transition:opacity 2.8s cubic-bezier(.16,.72,.22,1)!important}
+/* ===== ONLINE PUFFER PARTY ROOM ===== */
+
+/* Waiting-room arena layout: central puffer with players around it. */
+.online-room-title{top:9%;right:25%}
+.online-room-title small{color:#b6d9eb;letter-spacing:.18em;font-size:10px}
+.online-room-arena{position:absolute;left:2%;right:26%;top:25%;bottom:17%;border:1px solid #8beaff25;border-radius:50%;background:radial-gradient(ellipse at center,#59c9e51c 0%,#0b34522b 55%,transparent 72%)}
+.online-room-puffer{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);font-size:clamp(82px,12vw,150px);filter:drop-shadow(0 0 25px #56eaff77);animation:pufferFloat 2.4s ease-in-out infinite;z-index:2}
+.online-room-puffer-label{position:absolute;left:50%;top:calc(49% + clamp(58px,8vw,92px));transform:translateX(-50%);white-space:nowrap;color:#80eaff;font-size:10px;letter-spacing:.2em;text-shadow:0 2px 8px #001}
+.online-room-arena .online-room-player,.online-room-empty{position:absolute;width:90px;text-align:center;z-index:3;text-shadow:0 2px 5px #001}
+.online-room-arena .online-room-player .avatar{font-size:clamp(34px,4.5vw,55px);display:block;animation:pufferFloat 2.5s ease-in-out infinite}
+.online-room-arena .online-room-player b{font-size:11px;display:block;overflow-wrap:anywhere}
+.online-room-arena .online-room-player small,.online-room-empty small{display:block;color:#ff9cc0;font-size:9px;letter-spacing:.1em}
+.online-room-empty span{display:block;width:42px;height:42px;margin:auto;border:1px dashed #8fc9e5;border-radius:50%;font-size:27px;color:#8fc9e5;line-height:38px}
+.online-room-empty small{color:#9abbd0;margin-top:4px}
+.online-room-side{overflow:auto}
+.online-room-hint{color:#9abbd0}
+.online-room-chat-heading{margin-top:18px!important}
+.online-room-chat-empty{font-size:11px;line-height:1.5;color:#89a9bd;border:1px dashed #294a61;padding:12px;min-height:52px}
+@media(max-width:650px){.online-room-title{top:11%;right:0}.online-room-arena{left:0;right:0;top:28%;bottom:37%;border-radius:24px}.online-room-puffer{font-size:76px}.online-room-puffer-label{top:calc(49% + 48px);font-size:8px}.online-room-arena .online-room-player,.online-room-empty{width:68px}.online-room-arena .online-room-player .avatar{font-size:34px}.online-room-side{height:125px;bottom:17%;}.online-room-side .online-room-chat-heading,.online-room-side .online-room-chat-empty{display:none}}
+
+.online-party-room{position:relative;min-height:100vh;height:100vh;overflow:hidden;color:#e8f8ff;font-family:ui-monospace,Consolas,monospace;background:radial-gradient(ellipse at 50% 58%,#287aa0 0%,#10476f 48%,#061b34 100%)}
+.online-party-room:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#c9f5ff0b 0 1px,transparent 1px 4px),linear-gradient(180deg,#03182a44,transparent 55%,#020914aa);pointer-events:none}
+.online-room-head{position:absolute;top:12px;left:5%;right:20%;display:flex;justify-content:space-between;z-index:2}
+.online-room-chip{padding:9px 14px;background:#06182de8;border:1px solid #246080;min-width:105px}
+.online-room-chip small{display:block;font-size:9px;letter-spacing:.25em;color:#9abbd0}.online-room-chip strong{font-size:23px;color:#55e9ff;letter-spacing:.15em}
+.online-room-title{position:absolute;top:10%;left:0;right:24%;text-align:center;z-index:1}
+.online-room-title h1{font:950 clamp(38px,7vw,76px)/1 ui-monospace,monospace;letter-spacing:.12em;margin:0;color:#f3fbff;text-shadow:3px 2px #f06a9b,-3px -2px #55dff0}
+.online-room-title p{letter-spacing:.35em;color:#6cecff;font-size:13px}
+.online-room-stage{position:absolute;inset:25% 25% 17% 3%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:clamp(12px,4vw,48px);padding:25px}
+.online-room-player{width:105px;text-align:center;z-index:1;text-shadow:0 2px 5px #001}
+.online-room-player .avatar{font-size:clamp(40px,6vw,68px);display:block;animation:pufferFloat 2.5s ease-in-out infinite}
+.online-room-player b{font-size:12px;display:block;overflow-wrap:anywhere}.online-room-player small{color:#ff8ab5;letter-spacing:.1em}
+.online-room-side{position:absolute;right:12px;top:14%;bottom:17%;width:min(24%,280px);min-width:190px;background:#061426eF;border:2px solid #1c5274;padding:16px;z-index:3;box-shadow:0 10px 35px #0008}
+.online-room-side h3{font-size:10px;letter-spacing:.25em;color:#d8efff;border-bottom:1px dashed #50728a;padding-bottom:10px}
+.online-room-code{font-size:clamp(27px,4vw,42px);letter-spacing:.2em;color:#58eaff;font-weight:900;text-align:center;margin:10px 0}
+.online-room-side .room-player{padding:9px 0;border-bottom:1px solid #19344c;font-size:13px}
+.online-room-side .room-player small{display:block;color:#8daec5;font-size:9px;letter-spacing:.14em}
+.online-room-wake{position:absolute;left:21%;right:23%;bottom:5%;width:auto!important;min-height:72px;border:3px solid #4de1ff!important;border-radius:0!important;background:#0b1c32f2!important;color:#f2fbff!important;font:900 18px ui-monospace,monospace!important;letter-spacing:.2em;z-index:4;box-shadow:0 0 22px #4de1ff55!important}
+.online-room-wake:disabled{opacity:.55;filter:grayscale(.45);cursor:not-allowed}
+.online-room-foot{position:absolute;bottom:1.5%;left:21%;color:#a6c5d9;font-size:10px;letter-spacing:.16em;z-index:4}
+@media(max-width:650px){.online-room-head{right:12px;left:12px}.online-room-title{top:14%;right:0}.online-room-stage{inset:29% 0 23%;padding:8px}.online-room-side{top:auto;bottom:18%;left:10px;right:10px;width:auto;min-width:0;height:110px;padding:8px;overflow:auto}.online-room-side h3{margin:0 0 5px}.online-room-side .room-player{display:inline-block;margin-right:12px;padding:4px}.online-room-wake{left:10px;right:10px;bottom:5%;min-height:58px}.online-room-foot{left:12px;bottom:1%}}
+
+
+</style>
+</head><body>
+<div id="bubbles" aria-hidden="true"></div>
+<div id="sea" aria-hidden="true"><div id="zl"></div></div><div id="creatures" aria-hidden="true"><span class="creature c1">🐢</span><span class="creature c2">🪼</span><span class="creature c3">🐠</span><span class="creature c4">🦑</span><span class="creature c5">🐟</span></div><div id="fish" aria-hidden="true"><svg viewBox='0 0 120 70'><path d='M8 35L30 10V60Z' fill='#ff9d4d'/><ellipse cx='68' cy='35' rx='46' ry='26' fill='#ffb86b'/><path d='M52 14Q68 -3 86 14Z' fill='#ff9d4d'/><path d='M58 52Q72 66 86 52Z' fill='#ff9d4d'/><circle cx='92' cy='30' r='6.5' fill='#fff'/><circle cx='94' cy='30' r='3.2' fill='#022'/><path d='M109 37Q114 40 109 43' stroke='#c96a1c' fill='none' stroke-width='2'/></svg></div><main id="app"></main>
+<dialog id="how"><h2>How to dive</h2>
+<p>Each dive has up to 7 prompts and 25 seconds apiece. Type <b>one</b> valid answer.</p>
+<p>The more divers who gave the same answer, the fewer points you earn. Obvious answers are shallow; rare-but-valid answers sink you deeper.</p><p>Explore the animated ocean, discover rare-answer effects, and climb your device’s local leaderboard.</p>
+<p>🐡 Puffer Party is hot-potato trivia: everyone answers the same category in turn, with no repeated answers. The hidden fuse keeps counting down as the puffer is passed. If it pops while you hold it, you lose a heart. Rare answers fill your rarity meter and can earn bonus hearts (up to five).</p>
+<button class="btn pri" id="closeHow">Dive in</button></dialog>
+<script>
+// ===== DEEP DIVE ONLINE LOBBIES (Supabase) =====
+const DD_SUPABASE_URL = 'https://cqpxucayqoulautxgapp.supabase.co';
+const DD_SUPABASE_KEY = 'sb_publishable_DmTbexC59jDYeEet-Gu7UA_XKaXfXuy';
+let ddSupabase = null, ddRoom = null, ddPlayerId = null, ddChannel = null;
+try {
+  if (window.supabase && window.supabase.createClient) {
+    ddSupabase = window.supabase.createClient(DD_SUPABASE_URL, DD_SUPABASE_KEY);
+    ddPlayerId = sessionStorage.getItem('deepDivePlayerId');
+    if (!ddPlayerId) {
+      ddPlayerId = (crypto.randomUUID ? crypto.randomUUID() : 'p-' + Math.random().toString(36).slice(2));
+      sessionStorage.setItem('deepDivePlayerId', ddPlayerId);
+    }
+  }
+} catch (e) { console.warn('Deep Dive online setup:', e); }
+
+function ddStatus(message) {
+  const el = document.getElementById('partyRoomStatus');
+  if (el) el.textContent = message;
+}
+function ddPlayerName() {
+  return (document.getElementById('partyNames')?.value || 'Player').trim().replace(/[<>"'&]/g,'').slice(0,22) || 'Player';
+}
+function ddAvatar() { return partyAvatars[partyLobbyChoice.avatar][0]; }
+function ddMakeCode() {
+  return Array.from({length:4},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
+}
+
+let ddOnlineStarted = false;
+function ddRenderOnlineLobby(players) {
+  const appEl=document.getElementById('app');
+  if(!appEl || !ddRoom) return;
+  const count=players.length, isHost=ddRoom.host_id===ddPlayerId;
+  const ready=count>=2;
+  const spots=[
+    'left:8%;top:15%','right:8%;top:15%','left:8%;bottom:12%','right:8%;bottom:12%',
+    'left:34%;top:2%','right:34%;top:2%','left:34%;bottom:1%','right:34%;bottom:1%',
+    'left:2%;top:43%','right:2%;top:43%'
+  ];
+  const playerMarkup=players.map((p,i)=>`<div class="online-room-player" style="${spots[i]||'left:40%;top:40%'}"><span class="avatar">${String(p.avatar||'🐡')}</span><b>${String(p.display_name||'Player').replace(/[<>"'&]/g,'')}</b><small>${p.host?'HOST':'JOINED'} · ♥♥♥</small></div>`).join('');
+  const emptySlots=Array.from({length:Math.max(0,Math.min(10,ddRoom.max_players)-count)},(_,i)=>`<div class="online-room-empty" style="${spots[(count+i)%spots.length]||''}"><span>＋</span><small>WAITING</small></div>`).join('');
+  appEl.innerHTML=`<div class="online-party-room">
+    <div class="online-room-head">
+      <div class="online-room-chip"><small>${ddRoom.is_public?'PUBLIC':'PRIVATE'} · WAITING LOBBY</small><strong>${ddRoom.code}</strong></div>
+      <div class="online-room-chip" style="text-align:right"><small>PLAYERS</small><strong>${count}/${ddRoom.max_players}</strong></div>
+    </div>
+    <div class="online-room-title"><h1>DEEP DIVE</h1><p>PUFFER PARTY</p><small>PASS THE PUFFER · DON'T LET IT POP ON YOU</small></div>
+    <div class="online-room-arena"><div class="online-room-puffer">🐡</div><div class="online-room-puffer-label">THE PUFFER IS SLEEPING</div>${playerMarkup}${emptySlots}</div>
+    <aside class="online-room-side"><h3>ROOM CODE</h3><div class="online-room-code">${ddRoom.code}</div><small class="online-room-hint">Share this code to invite players</small><h3 class="online-room-player-heading">PLAYERS · ${count}/${ddRoom.max_players}</h3><div>${players.map(p=>`<div class="room-player">${String(p.avatar||'🐡')} ${String(p.display_name||'Player').replace(/[<>"'&]/g,'')}<small>${p.host?'HOST':'JOINED'}</small></div>`).join('')}</div><h3 class="online-room-chat-heading">PARTY CHAT</h3><div class="online-room-chat-empty">Chat will appear here when players send messages.</div></aside>
+    <button class="btn online-room-wake" id="ddWakePuffer" ${(!isHost||!ready)?'disabled':''}>▼ WAKE THE PUFFER ▼</button>
+    <div class="online-room-foot">${ready?'2 OR MORE PLAYERS CONNECTED · READY TO START':`WAITING FOR ${2-count} MORE PLAYER${2-count===1?'':'S'}`}</div>
+  </div>`;
+  const wake=document.getElementById('ddWakePuffer');
+  if(wake) wake.addEventListener('click',ddStartOnlineGame);
+}
+async function ddStartOnlineGame(){
+  if(!ddRoom || ddRoom.host_id!==ddPlayerId || !ddSupabase) return;
+  const {data:players,error}=await ddSupabase.from('fathom_players').select('*').eq('room_id',ddRoom.id).order('joined_at');
+  if(error){alert('Could not check players: '+error.message);return;}
+  if(!players || players.length<2){ddRenderOnlineLobby(players||[]);return;}
+  const gameState={game:'deep-dive-puffer-party',version:1,started_at:new Date().toISOString(),players:players.map(p=>({player_id:p.player_id,display_name:p.display_name,avatar:p.avatar,host:p.host}))};
+  const {data,error:updateError}=await ddSupabase.from('fathom_rooms').update({status:'playing',game_state:gameState}).eq('id',ddRoom.id).eq('status','waiting').select().single();
+  if(updateError){alert('Could not start the room: '+updateError.message);return;}
+  if(data){ddRoom=data;ddBeginOnlineGame(players);}
+}
+async function ddBeginOnlineGame(players){
+  if(ddOnlineStarted || !ddRoom) return;
+  ddOnlineStarted=true;
+  const current=players.find(p=>p.player_id===ddPlayerId);
+  const roster=players.map(p=>({name:p.display_name||'Player',isBot:false,avatar:p.avatar||'🐡',playerId:p.player_id}));
+  start('party',String(Math.random()),'');
+  S.partyPlayers=roster;S.partyScores=roster.map(()=>0);S.partyLives=roster.map(()=>3);S.partyRarity=roster.map(()=>0);
+  S.partyTurn=0;S.partyRound=0;S.partyRoundVisited=new Set();S.partyUsed=new Set();S.partyLog=[];
+  S.partyRated=false;S.partyRoom=ddRoom.code;S.partyMaxHearts=5;S.partyFuseDuration=22000;
+  const startAt=Date.now(), delay=Math.max(0,Math.min(5000, new Date(ddRoom.game_state?.started_at||startAt).getTime()-startAt));
+  S.partyFuseEnd=performance.now()+S.partyFuseDuration+delay;S.partyRoundCount=Math.min(7,S.list.length);
+  document.body.classList.add('party-mode');document.body.classList.remove('party-lobby');partyTurnScreen();
+}
+async function ddRefreshPlayers() {
+  if (!ddSupabase || !ddRoom) return;
+  const {data,error} = await ddSupabase.from('fathom_players').select('*').eq('room_id',ddRoom.id).order('joined_at');
+  if (error) { ddStatus('Could not load players: ' + error.message); return; }
+  if(ddRoom.status==='playing'){await ddBeginOnlineGame(data||[]);return;}
+  ddRenderOnlineLobby(data||[]);
+}
+async function ddSubscribe() {
+  if (ddChannel) await ddSupabase.removeChannel(ddChannel);
+  ddChannel = ddSupabase.channel('deep-dive-room-' + ddRoom.id)
+    .on('postgres_changes',{event:'*',schema:'public',table:'fathom_players',filter:'room_id=eq.'+ddRoom.id},ddRefreshPlayers)
+    .on('postgres_changes',{event:'*',schema:'public',table:'fathom_rooms',filter:'id=eq.'+ddRoom.id},async payload=>{
+      if (payload.eventType === 'DELETE') { ddStatus('This room was closed.'); return; }
+      if (payload.new) { ddRoom = payload.new; await ddRefreshPlayers(); }
+    }).subscribe();
+}
+async function ddHostRoom(isPublic) {
+  if (!ddSupabase) { ddStatus('Online connection unavailable. Check your internet connection and reload.'); return; }
+  ddStatus('Creating online room…');
+  try {
+    const roomCode = ddMakeCode();
+    const room = {code:roomCode,host_id:ddPlayerId,is_public:isPublic,status:'waiting',max_players:partyLobbyChoice.count,game_state:{game:'deep-dive-puffer-party',version:1}};
+    const {data,error} = await ddSupabase.from('fathom_rooms').insert(room).select().single();
+    if (error) { ddStatus('Room creation failed: ' + error.message); return; }
+    if (!data) { ddStatus('Room creation failed: the server did not return the new room.'); return; }
+    ddRoom = data; ddOnlineStarted=false;
+    const {error:playerError} = await ddSupabase.from('fathom_players').insert({room_id:data.id,player_id:ddPlayerId,display_name:ddPlayerName(),avatar:ddAvatar(),host:true,ready:true});
+    if (playerError) { ddStatus('Room created, but host could not enter: ' + playerError.message); return; }
+    await ddSubscribe();
+    await ddRefreshPlayers();
+  } catch (e) {
+    console.error('Deep Dive room creation failed:', e);
+    const message = String(e?.message || e || 'Unknown connection error');
+    if (/failed to fetch|networkerror|load failed|fetch failed/i.test(message)) {
+      ddStatus('Can’t reach the online server. Check your internet connection and make sure the Supabase project is active. Room was not confirmed as created.');
+    } else {
+      ddStatus('Room creation failed: ' + message);
+    }
+  }
+}
+async function ddJoinRoom(code) {
+  if (!ddSupabase) { ddStatus('Online connection unavailable. Check your internet connection and reload.'); return; }
+  ddStatus('Finding room…');
+  try {
+    const cleanCode = String(code || '').trim().toUpperCase();
+    if (!/^[A-HJ-NP-Z]{4}$/.test(cleanCode)) { ddStatus('Enter the 4-letter room code.'); return; }
+    const {data:room,error} = await ddSupabase.from('fathom_rooms').select('*').eq('code',cleanCode).eq('status','waiting').maybeSingle();
+    if (error) { ddStatus('Room lookup failed: ' + error.message); return; }
+    if (!room) { ddStatus('Room not found. Check the 4-letter code or ask the host to create a new room.'); return; }
+    const {data:players,error:playersError} = await ddSupabase.from('fathom_players').select('player_id').eq('room_id',room.id);
+    if (playersError) { ddStatus('Could not check room capacity: ' + playersError.message); return; }
+    if (players.some(p=>p.player_id===ddPlayerId)) {
+      ddRoom = room; ddOnlineStarted=false; await ddSubscribe(); await ddRefreshPlayers(); return;
+    }
+    if (players.length >= room.max_players) { ddStatus('That room is full.'); return; }
+    const {error:joinError} = await ddSupabase.from('fathom_players').insert({room_id:room.id,player_id:ddPlayerId,display_name:ddPlayerName(),avatar:ddAvatar(),host:false,ready:true});
+    if (joinError) { ddStatus('Could not join room: ' + joinError.message); return; }
+    ddRoom = room; ddOnlineStarted=false; await ddSubscribe(); await ddRefreshPlayers();
+  } catch (e) {
+    console.error('Deep Dive room join failed:', e);
+    const message = String(e?.message || e || 'Unknown connection error');
+    if (/failed to fetch|networkerror|load failed/i.test(message)) {
+      ddStatus('Can’t reach the online server. Check that the Supabase project is active and its API is available, then try again.');
+    } else {
+      ddStatus('Could not join room: ' + message);
+    }
+  }
+}
+async function ddLoadPublicRooms() {
+  if (!ddSupabase) return;
+  const {data,error} = await ddSupabase.from('fathom_rooms').select('id,code,max_players,created_at').eq('is_public',true).eq('status','waiting').order('created_at',{ascending:false}).limit(10);
+  const el = document.getElementById('ddPublicRooms');
+  if (!el) return;
+  if (error) { el.textContent = 'Could not load public rooms.'; return; }
+  el.innerHTML = data.length ? data.map(r=>`<div class="party-room"><div class="party-room-code">${r.code}</div><div class="party-room-name">Deep Dive room · up to ${r.max_players}</div><button class="party-room-join" data-ddjoin="${r.code}">JOIN ›</button></div>`).join('') : '<p>No public rooms yet. Host one!</p>';
+  el.querySelectorAll('[data-ddjoin]').forEach(b=>b.onclick=()=>ddJoinRoom(b.dataset.ddjoin));
+}
+
+
+
+/* ===== DATA ===== (answers listed most- to least-popular; "a|b" = aliases) */
+const RAW=[
+["Food","Name a fruit","apple,banana,orange,strawberry,grape,mango,pineapple,watermelon,pear,peach,cherry,kiwi,lemon,blueberry,plum,papaya,fig,pomegranate,lychee,guava,persimmon,quince"],
+["Food","Name a pizza topping","pepperoni,cheese,mushroom,sausage,onion,bacon,olive,pineapple,pepper|bell pepper,ham,basil,spinach,anchovy|anchovies,chicken,tomato,garlic,jalapeno,artichoke,arugula"],
+["Food","Name an herb or spice","basil,cinnamon,oregano,paprika,cumin,parsley,thyme,rosemary,ginger,turmeric,nutmeg,cilantro|coriander,mint,dill,saffron,cardamom,sage,clove,fennel,tarragon,sumac"],
+["Food","Name a type of pasta","spaghetti,penne,macaroni,lasagna|lasagne,fettuccine,ravioli,linguine,rigatoni,fusilli,tortellini,farfalle,orzo,gnocchi,tagliatelle,orecchiette,cannelloni,pappardelle,bucatini,ziti"],
+["Geography","Name a country in Europe","france,germany,italy,spain,portugal,greece,sweden,norway,poland,ireland,netherlands|holland,switzerland,austria,belgium,denmark,finland,croatia,hungary,iceland,estonia,slovenia,malta,albania"],
+["Geography","Name a river","nile,amazon,mississippi,thames,danube,rhine,yangtze,seine,ganges,missouri,volga,mekong,tiber,congo,colorado,hudson,yukon,loire,elbe,jordan"],
+["Geography","Name a capital city","paris,london,tokyo,rome,berlin,madrid,washington|washington dc,ottawa,beijing,cairo,canberra,lima,oslo,bern,nairobi,helsinki,hanoi,reykjavik,tallinn,ulaanbaatar,thimphu"],
+["Geography","Name an ocean or sea","pacific,atlantic,indian,arctic,mediterranean,caribbean,southern,baltic,red,black,north,dead,coral,bering,arabian,adriatic,aegean,sargasso,caspian"],
+["Nature","Name a sea creature","shark,whale,dolphin,octopus,turtle,jellyfish,crab,seal,starfish,seahorse,squid,lobster,eel,stingray,clownfish,orca,manatee,narwhal,anglerfish,nautilus,walrus"],
+["Nature","Name a type of tree","oak,pine,maple,birch,willow,palm,cedar,elm,cherry,apple,redwood,spruce,beech,ash,fir,baobab,cypress,sycamore,aspen,juniper,larch"],
+["Nature","Name a bird","robin,eagle,sparrow,owl,crow,pigeon,parrot,penguin,duck,swan,hawk,flamingo,seagull|gull,peacock,hummingbird,woodpecker,kiwi,puffin,heron,albatross,kingfisher,toucan"],
+["Nature","Name a gemstone or mineral","diamond,ruby,emerald,sapphire,amethyst,opal,pearl,topaz,quartz,garnet,jade,turquoise,onyx,obsidian,aquamarine,peridot,lapis lazuli|lapis,moonstone,tanzanite"],
+["Everyday","Name something in a kitchen drawer","spoon,fork,knife,spatula,whisk,tongs,peeler,ladle,scissors,batteries,corkscrew,foil,chopsticks,ruler,matches,rubber band,twine,pizza cutter,measuring spoon,toothpick"],
+["Everyday","Name a musical instrument","guitar,piano,drum,violin,flute,trumpet,saxophone,cello,clarinet,harp,bass,ukulele,banjo,harmonica,accordion,oboe,trombone,tuba,bagpipe,sitar,theremin,xylophone"],
+["Everyday","Name a board or card game","chess,monopoly,scrabble,checkers,poker,uno,clue,risk,backgammon,go,bridge,blackjack,solitaire,mahjong,catan,sorry,battleship,cribbage,domino,carcassonne"],
+["Everyday","Name a sport played with a ball","soccer|football,basketball,tennis,baseball,golf,volleyball,rugby,cricket,handball,water polo,softball,squash,lacrosse,bowling,polo,netball,pickleball,croquet,billiards|pool,racquetball"] ,
+ ["Food","Name a dessert","cake,pie,ice cream,brownie,cookie,cheesecake,donut|doughnut,pudding,tiramisu,macaron,gelato, baklava, panna cotta,crème brûlée"],
+ ["Food","Name a breakfast food","eggs,toast,cereal,pancakes,waffles,oatmeal,bacon,yogurt,bagel,hash browns,crepes,granola,omelette"],
+ ["Geography","Name a Canadian province or territory","ontario,quebec,british columbia,alberta,nova scotia,manitoba,saskatchewan,new brunswick,newfoundland and labrador,prince edward island,yukon,northwest territories,nunavut"],
+ ["Geography","Name a mountain","everest,kilimanjaro,denali,matterhorn,fuji,elbrus,aconcagua, mont blanc, table mountain,ben nevis"],
+ ["Nature","Name a weather event","rain,snow,thunderstorm,tornado,hurricane,blizzard,hail,fog,drought,heat wave,monsoon,aurora"],
+ ["Nature","Name a marine animal","blue whale,sea otter,sea lion,manta ray,sea turtle,sea urchin,sea cucumber,coral, moray eel, dugong, sea dragon"],
+ ["Everyday","Name a thing found in a backpack","book,pencil,notebook,water bottle,laptop,charger,headphones,calculator,folder, lunch box,eraser,keys"],
+ ["Everyday","Name a job","teacher,doctor,firefighter,engineer,chef,farmer,artist,mechanic,architect,astronaut,vet,librarian"],
+ ["Everyday","Name a movie genre","comedy,horror,action,drama,science fiction,romance,thriller,animation,documentary,fantasy,mystery,adventure"]
+];
+const PACKS=["Food","Geography","Nature","Everyday"];
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim().replace(/^(the|a|an) /,"");
+const P=RAW.map(([k,t,s])=>{const a=s.split(",").map(e=>e.split("|"));const w=a.map((_,i)=>1/(i+1)**1.5),T=w.reduce((x,y)=>x+y,0);
+ return{k,t,a,n:a.map(f=>f.map(norm)),p:w.map(x=>x/T)}});
+
+/* ===== SCORING ===== */
+const pts=p=>Math.round(100*(1-p)**2);
+const TIERS=[[.15,"Schooler","⬜","t0"],[.05,"Plankton","🟦","t1"],[.015,"Rare","🟩","t2"],[.003,"Deep Cut","🟪","t3"],[0,"One in a Krillion","🟨","t4"]];
+const tierOf=p=>TIERS.find(t=>p>=t[0]);
+const ZONES=[[12,"Sunlit Shelf"],[28,"Twilight Reach"],[45,"Midnight Zone"],[62,"Plankton Forest"],[78,"The Deep Cut"],[92,"Abyssal Plain"],[1e9,"Hadal Trench"]];
+const zoneOf=avg=>ZONES.find(z=>avg<z[0])[1];
+// Smart answer matching: exact answers first, then safe spelling correction.
+function editDistance(a,b){
+ const rows=Array.from({length:a.length+1},(_,i)=>i);
+ let prev=rows;
+ for(let j=1;j<=b.length;j++){
+  const cur=[j];
+  for(let i=1;i<=a.length;i++){
+   cur[i]=Math.min(cur[i-1]+1,prev[i]+1,prev[i-1]+(a[i-1]===b[j-1]?0:1));
+   if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])cur[i]=Math.min(cur[i],prev[i-2]+1);
+  }
+  prev=cur;
+ }
+ return prev[a.length];
+}
+function find(q,v){
+ const n=norm(v);if(!n)return -1;
+ const exact=q.n.findIndex(aliases=>aliases.includes(n));if(exact>=0)return exact;
+
+ // Handle common singular/plural typing differences.
+ const variants=new Set([n]);
+ if(n.endsWith("ies")&&n.length>4)variants.add(n.slice(0,-3)+"y");
+ if(n.endsWith("es")&&n.length>4)variants.add(n.slice(0,-2));
+ if(n.endsWith("s")&&n.length>3)variants.add(n.slice(0,-1));
+ for(const variant of variants){
+  const match=q.n.findIndex(aliases=>aliases.includes(variant));
+  if(match>=0)return match;
+ }
+
+ // Ignore spaces for typo checks, but never guess when two answers are equally close.
+ const typed=n.replace(/ /g,"");
+ if(typed.length<4)return -1;
+ let best=99,bestIndex=-1,tied=false;
+ q.n.forEach((aliases,i)=>aliases.forEach(answer=>{
+  const candidate=answer.replace(/ /g,"");
+  if(Math.abs(typed.length-candidate.length)>2)return;
+  const size=Math.max(typed.length,candidate.length);
+  const limit=size<=5?1:(size<=11?2:3);
+  const distance=editDistance(typed,candidate);
+  if(distance===0||distance>limit)return;
+  if(distance<best){best=distance;bestIndex=i;tied=false;}
+  else if(distance===best&&i!==bestIndex)tied=true;
+ }));
+ return bestIndex>=0&&!tied?bestIndex:-1;
+}
+
+/* ===== SEEDED PICK + STORAGE ===== */
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function pick(seed,pack){const r=rng(hash(seed)),l=P.filter(q=>!pack||q.k===pack);
+ for(let i=l.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l.slice(0,7)}
+const dstr=d=>d.toLocaleDateString("en-CA");
+const today=()=>dstr(new Date());
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return dstr(d)};
+let D={hist:{},best:0,streak:0,last:"",played:0,speed:true,seen:false,leaderboard:[]};
+try{Object.assign(D,JSON.parse(localStorage.getItem("fathom_v1")||"{}"))}catch(e){}
+if(!Array.isArray(D.leaderboard))D.leaderboard=[];
+const save=()=>{try{localStorage.setItem("fathom_v1",JSON.stringify(D))}catch(e){}};
+
+
+/* ===== CRAZYGAMES HTML5 SDK (Basic Launch gameplay tracking) ===== */
+let cgSdkReady = false;
+let cgWantsGameplay = false;
+let cgGameplayActive = false;
+
+(async function initCrazyGamesSDK(){
+  try {
+    if (!window.CrazyGames || !window.CrazyGames.SDK) return;
+    await window.CrazyGames.SDK.init();
+    const env = window.CrazyGames.SDK.environment;
+    cgSdkReady = (env === "local" || env === "crazygames");
+    if (cgSdkReady && cgWantsGameplay) cgGameplayStart();
+  } catch (err) {
+    console.warn("CrazyGames SDK initialization skipped:", err);
+  }
+})();
+
+function cgGameplayStart(){
+  cgWantsGameplay = true;
+  try {
+    if (!cgSdkReady || cgGameplayActive) return;
+    window.CrazyGames.SDK.game.gameplayStart();
+    cgGameplayActive = true;
+  } catch (err) {
+    console.warn("CrazyGames gameplayStart unavailable:", err);
+  }
+}
+function cgGameplayStop(){
+  cgWantsGameplay = false;
+  try {
+    if (!cgSdkReady || !cgGameplayActive) return;
+    window.CrazyGames.SDK.game.gameplayStop();
+    cgGameplayActive = false;
+  } catch (err) {
+    console.warn("CrazyGames gameplayStop unavailable:", err);
+  }
+}
+
+/* ===== GAME STATE ===== */
+let S=null;const app=document.getElementById("app");
+const $=id=>document.getElementById(id);
+function start(mode,seed,pack){cgGameplayStart();document.body.classList.remove("home-mode","party-lobby");S={mode,seed,list:pick(seed,pack),i:0,used:new Set(),res:[],total:0,diveDepth:0};S.n=S.list.length;if(mode!=="party")showQ()}
+const FAUNA={
+"Sunlit Shelf":[["🐟",22,30,14,22,"drop-shadow(0 0 4px #ffffff44)",.9,1,3,4],["🐠",22,30,14,22,"drop-shadow(0 0 4px #ffffff44)",.9,1,3,3],["🐡",24,30,16,24,"none",.9,1,3,2],["🐬",40,50,9,14,"none",.85,1,6,1]],
+"Twilight Reach":[["🐟",22,30,14,22,"brightness(.8)",.75,1,3,3],["🐠",22,30,14,22,"brightness(.8)",.75,1,3,2],["🦈",42,54,20,26,"brightness(.7)",.7,1,4,1],["🐙",28,36,26,34,"brightness(.8)",.75,0,8,1],["🪼",22,30,30,40,"drop-shadow(0 0 8px #5bdfff88)",.7,0,8,2]],
+"Midnight Zone":[["🦑",32,42,24,32,"drop-shadow(0 0 9px #7fb8ff99)",.7,0,8,3],["🪼",24,32,30,40,"drop-shadow(0 0 10px #5bdfffaa)",.75,0,9,3],["🐙",30,38,28,36,"brightness(.7)",.65,0,8,1],["🦈",44,56,22,28,"brightness(.55)",.6,1,4,1],["🐟",20,28,14,22,"hue-rotate(160deg) brightness(.7)",.7,1,3,2]],
+"Plankton Forest":[["🦐",18,24,16,24,"drop-shadow(0 0 9px #b7ff6bbb)",.85,1,3,3],["🪼",24,32,30,40,"hue-rotate(90deg) drop-shadow(0 0 10px #b7ff6baa)",.8,0,9,3],["🐟",20,28,14,22,"hue-rotate(90deg) drop-shadow(0 0 6px #b7ff6b88)",.75,1,3,2],["🦑",32,42,24,32,"hue-rotate(80deg) drop-shadow(0 0 9px #b7ff6b88)",.7,0,8,1]],
+"The Deep Cut":[["🦑",36,48,24,32,"hue-rotate(230deg) drop-shadow(0 0 10px #c18affaa)",.75,0,8,3],["🐙",32,42,28,36,"hue-rotate(230deg) brightness(.8)",.7,0,8,2],["🦈",46,58,22,28,"brightness(.45)",.55,1,4,1],["🐋",78,100,38,50,"brightness(.5)",.55,1,3,1],["🪼",24,32,30,40,"hue-rotate(230deg) drop-shadow(0 0 10px #c18affaa)",.8,0,9,2]],
+"Abyssal Plain":[["🐟",22,30,16,24,"hue-rotate(200deg) brightness(.9) drop-shadow(0 0 12px #ffd45ecc)",.85,1,3,3],["🦑",34,46,26,34,"hue-rotate(200deg) drop-shadow(0 0 10px #8c9effaa)",.7,0,8,2],["🪼",24,34,30,40,"hue-rotate(200deg) drop-shadow(0 0 12px #8c9effcc)",.8,0,9,2],["🦞",24,32,20,28,"brightness(.7) drop-shadow(0 0 8px #ff6b8a88)",.7,1,2,1],["🐙",30,40,28,36,"hue-rotate(180deg) brightness(.7)",.65,0,8,1]],
+"Hadal Trench":[["🦞",24,32,20,28,"brightness(.65) drop-shadow(0 0 9px #ff4f6faa)",.75,1,2,3],["🦐",18,24,16,24,"brightness(.7) drop-shadow(0 0 8px #ffffff66)",.7,1,3,2],["🪼",26,36,32,42,"brightness(1.1) drop-shadow(0 0 14px #ffffffaa)",.8,0,9,3],["🦑",46,60,28,36,"hue-rotate(200deg) drop-shadow(0 0 14px #6bb8ffcc)",.7,0,8,2],["🐟",22,30,16,24,"hue-rotate(300deg) brightness(.9) drop-shadow(0 0 14px #ff4f91cc)",.85,1,3,2]]};
+function spawnFauna(c,seed){const z=zoneOf((window._dm||0)/110),list=FAUNA[z]||FAUNA["Sunlit Shelf"];let t=0;list.forEach(q=>t+=q[9]);let r=Math.random()*t,sp=list[0];for(const q of list){r-=q[9];if(r<=0){sp=q;break}}
+const R=(a,b)=>a+Math.random()*(b-a),oc=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ocean"))||0,dir=Math.random()<.5?1:-1,dur=R(sp[3],sp[4]),el=document.createElement("div");
+el.className="fauna";el.dataset.zone=z;
+el.style.cssText="top:"+R(46-oc*34,80)+"%;--fd:"+dur+"s;--fdl:"+(seed?-R(0,dur*.9):0)+"s;--x0:"+(dir>0?-18:118)+"vw;--x1:"+(dir>0?118:-18)+"vw;--dy:"+R(-sp[8],sp[8])+"vh;--sz:"+R(sp[1],sp[2])+"px;--bob:"+R(1.2,2.6)+"s;--fx:"+sp[5]+";--op:"+sp[6]+";--flip:"+(sp[7]?(dir>0?-1:1):1);
+el.innerHTML="<i>"+sp[0]+"</i>";el.addEventListener("animationend",e=>{if(e.target===el)el.remove()});c.appendChild(el)}
+function seedFauna(){const c=document.querySelector(".dive-fauna");if(!c)return;for(let k=0;k<6;k++)spawnFauna(c,true)}
+setInterval(()=>{const c=document.querySelector(".dive-fauna");if(!c||document.hidden)return;if(c.children.length<8&&Math.random()<.85)spawnFauna(c,false)},1100);
+function depth(){return Math.round(Math.min(11000,Math.max(0,S.diveDepth||0)))}
+function setDepth(m,ms){ms=ms||1200;window._dm=m;const r=document.documentElement.style,f=$("fish"),z=zoneOf(m/110);r.setProperty("--dur",ms+"ms");r.setProperty("--p",m/110);const progress=Math.min(1,Math.max(0,m/11000));const travel=Math.sqrt(progress);r.setProperty("--dive-scroll",(travel*52)+"vh");r.setProperty("--boat-rise",(Math.min(1,Math.max(0,(travel-.34)/.38))*120)+"vh");r.setProperty("--ocean",Math.min(1,Math.max(0,(travel-.3)/.45)));if(f&&document.body.classList.contains("dive-mode")){f.style.top=(46+travel*20)+"%";f.style.left=(70-travel*18)+"%";}const depthLabel=m.toLocaleString()+" m";const depthRead=$("depthRead"),meterValue=$("depthMeterValue"),meterFill=$("depthMeterFill");if(depthRead)depthRead.textContent=depthLabel;if(meterValue)meterValue.textContent=depthLabel;if(meterFill)meterFill.style.height=(progress*100)+"%";$("zl").textContent=depthLabel;{const fc=document.querySelector(".dive-fauna");if(window._fz!==z){window._fz=z;if(fc){[...fc.children].forEach(e=>{if(e.dataset.zone!==z){e.classList.add("leaving");setTimeout(()=>e.remove(),1500)}});for(let k=0;k<4;k++)spawnFauna(fc,true)}}}const screen=document.querySelector(".dive-screen");if(screen){screen.classList.remove("zone-twilight","zone-midnight","zone-plankton","zone-deepcut","zone-abyss","zone-hadal");if(z==="Twilight Reach")screen.classList.add("zone-twilight");else if(z==="Midnight Zone")screen.classList.add("zone-midnight");else if(z==="Plankton Forest")screen.classList.add("zone-plankton");else if(z==="The Deep Cut")screen.classList.add("zone-deepcut");else if(z==="Abyssal Plain")screen.classList.add("zone-abyss");else if(z==="Hadal Trench")screen.classList.add("zone-hadal");}const zr=$("zoneRead");if(zr)zr.textContent=z;f.classList.add("dv");clearTimeout(window._ft);window._ft=setTimeout(()=>f.classList.remove("dv"),ms)}
+function hideDepth(){setDepth(0,1200)}
+const gauge=()=>`<div class="gauge"><span>▼ ${depth().toLocaleString()} m · ${zoneOf(depth()/110)}</span><div class="bar"><i style="width:${depth()/110}%"></i></div></div>`;
+
+/* ===== UI ===== */
+function home(){cgGameplayStop();document.body.classList.remove("party-mode","party-lobby","dive-mode");document.body.classList.add("home-mode");clearInterval(S&&S.iv);clearTimeout(S&&S.botTimer);hideDepth();const t=today(),done=D.hist[t];
+ app.innerHTML=`<div class="home-screen"><div class="home-top"><button class="home-icon" id="menuTop" aria-label="How to play">☰</button><div class="home-tools"><button class="home-icon" id="helpTop" aria-label="Help">◖</button><button class="home-icon" id="settingsTop" aria-label="Settings">⚙</button><button class="home-icon" id="themeTop" aria-label="Change ocean theme">✦</button></div></div>
+ <section class="home-hero"><h1>DEEP DIVE</h1><p class="home-kicker">THE DAILY DIVE</p><p class="home-desc">7 PROMPTS · 25 SECONDS EACH · RARER ANSWERS SINK DEEPER</p>
+ <div class="home-panel"><button class="btn home-party" id="party"><small>BETA · PARTY MODE</small>🐡 PUFFER PARTY <span style="float:right;color:#67eaff;font-size:10px;letter-spacing:0">● LOCAL</span></button>
+ ${done?`<button class="btn pri home-daily" id="vt">▼ VIEW TODAY’S RESULTS ▼</button>`:`<button class="btn pri home-daily" id="sd">▼ BEGIN DESCENT ▼</button>`}
+ <select id="pack" class="home-pack" aria-label="Themed pack"><option value="">THEMED PACKS · ALL</option>${PACKS.map(p=>`<option>${p}</option>`).join("")}</select>
+ <div class="home-bottom"><button class="btn" id="ar">ARCHIVE ⟲</button><button class="btn" id="un">UNLIMITED ∞</button><button class="btn" id="lb">LEADERBOARD</button><button class="btn" id="st">STATS</button></div>
+ <p class="home-meta">DIVE #${D.played+1} · STREAK ${D.streak} 🔥</p>
+ <label class="sw home-speed"><input type="checkbox" id="sp" ${D.speed?"checked":""}> Speed bonus (up to +10 per prompt)</label></div></section></div>`;
+ if(done)$("vt").onclick=()=>results(done.score,done.tiers.map(x=>[x,"","",0,0]),true);else $("sd").onclick=()=>start("daily",t);
+ $("un").onclick=()=>start("free",String(Math.random()),$("pack").value);
+ $("party").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(location.protocol==="file:"){location.href="https://3ertyu6543edcvgytrd.github.io/deep-dive-game/#party";return;}party();});
+ $("ar").onclick=archive;$ ("lb").onclick=leaderboard;$ ("st").onclick=stats;
+ const openHelp=()=>$ ("how").showModal();$("menuTop").onclick=openHelp;$("helpTop").onclick=openHelp;
+ $("settingsTop").onclick=()=>{$("sp").focus();$("sp").scrollIntoView({behavior:"smooth",block:"center"})};
+ $("themeTop").onclick=()=>{document.body.classList.toggle("party-mode");$("themeTop").textContent=document.body.classList.contains("party-mode")?"☀":"✦"};
+ $("sp").onchange=e=>{D.speed=e.target.checked;save()}}
+
+let partyLobbyChoice={avatar:0,count:4,rated:false};
+const partyAvatars=[['🐡','KRILL'],['🦈','SCHOOLER'],['🦑','SQUID'],['🐟','ANGLER'],['🦇','EVIL'],['🦀','HACKNAMITE'],['🐚','FOSSIL'],['🐙','MANTIS']];
+const sampleRooms=[['EZPS','mama','4/6 · PLAYING'],['RJLY','shikari','5/6 · IN THE LOBBY'],['VRMF','its me','3/6 · PLAYING'],['GHNM','maahhlo','5/6 · IN THE LOBBY'],['AGQG','Alanis','3/6 · PLAYING'],['TYTR','the end of you','3/6 · PLAYING'],['RJMN','Wicky','6/6 · FULL'],['ZDGS','Tupac','6/6 · FULL']];
+function party(){
+ document.body.classList.remove('home-mode');document.body.classList.add('party-lobby');
+ partyLobbyChoice={avatar:0,count:4,rated:false};
+ app.innerHTML=`<div class="party-lobby-screen">
+ <div class="party-lobby-top"><button id="partyBack">☰ MENU</button><button id="partyHow">HOW TO PLAY</button></div>
+ <header class="party-brand"><h1>DEEP DIVE</h1><div class="kicker">PUFFER PARTY</div><p>PASS THE PUFFER. DON'T LET IT POP ON YOU.<br>Think of an answer, then pass the puffer before time runs out. Last one floating wins!</p></header>
+ <div class="party-lobby-grid">
+  <section class="party-lobby-panel"><h3>WHO'S PLAYING ─────────</h3>
+   <label for="partyNames">YOUR NAME</label><input id="partyNames" type="text" maxlength="22" value="Player 1" placeholder="What should we call you?" autocomplete="off">
+   <label>CHOOSE YOUR PUFFER</label><div class="party-avatar-grid">${partyAvatars.map((a,i)=>`<button class="party-avatar ${i===0?'selected':''}" data-avatar="${i}" aria-pressed="${i===0}"><strong>${a[0]}</strong>${a[1]}</button>`).join('')}</div>
+   <label>PLAY NOW</label><div class="party-counts">${[[2,'2'],[4,'4'],[6,'6'],[8,'8'],[10,'10']].map(([n,t])=>`<button class="party-count ${n===4?'selected':''}" data-count="${n}" aria-pressed="${n===4}">${t}</button>`).join('')}</div>
+   <p class="party-count-note" id="partyCountNote">Online room capacity: 4 players</p>
+   <div class="party-lobby-actions"><button class="party-action" id="partyRated">◀ RATED ▶</button><button class="party-action primary" id="partyQuick">QUICK PLAY</button></div>
+   <div class="party-host-wrap"><button type="button" class="party-action primary party-host-main" id="partyHostPublic">▼ HOST PUBLIC PARTY ▼</button><button type="button" class="party-action" id="partyHostPrivate">HOST PRIVATE PARTY</button></div>
+   <label for="partyJoinCode">JOIN WITH 4-LETTER CODE</label><div style="display:flex;gap:6px"><input id="partyJoinCode" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" placeholder="ABCD" aria-label="Enter four-letter room code" style="min-width:0;text-transform:uppercase;color:#ffffff!important;-webkit-text-fill-color:#ffffff;letter-spacing:.28em;font-weight:900;caret-color:#4de1ff"><button type="button" class="party-action" id="partyJoinCodeBtn">JOIN</button></div><p class="party-local-note" id="partyRoomStatus">Choose 2–10 players. Connect online to host or join real rooms.</p>
+  </section>
+  <div class="party-fish-stage"><div class="party-puffer" id="partyPreview">🐡</div><div class="party-shadow"></div><div class="party-fish-caption">YOUR PUFFER IS READY</div></div>
+  <section class="party-lobby-panel"><h3>PUBLIC ROOMS <span style="color:#7ca1bd">· ONLINE</span></h3><div id="ddPublicRooms" class="party-room-list"><p>Loading public rooms…</p></div><p class="party-local-note">Online rooms are shared across devices. Quick Play remains local bot practice.</p><h3>YOUR ONLINE ROOM</h3><div id="ddOnlinePlayers" class="party-room-list"><p>Host or join a room to see players here.</p></div></section>
+ </div></div>`;
+ $('partyBack').onclick=home;
+ $('partyHow').onclick=()=>{const d=$('how');if(d.showModal)d.showModal();else alert('Name an answer before the timer runs out. Wrong answers cost a heart. Last player with hearts wins.');};
+ app.querySelectorAll('[data-avatar]').forEach(b=>b.onclick=()=>{partyLobbyChoice.avatar=Number(b.dataset.avatar);app.querySelectorAll('[data-avatar]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b?'true':'false')});$('partyPreview').textContent=partyAvatars[partyLobbyChoice.avatar][0]});
+ app.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{partyLobbyChoice.count=Number(b.dataset.count);app.querySelectorAll('[data-count]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',x===b?'true':'false')});$('partyCountNote').textContent=`Online room capacity: ${partyLobbyChoice.count} players`});
+ $('partyRated').onclick=()=>{partyLobbyChoice.rated=!partyLobbyChoice.rated;$('partyRated').classList.toggle('active',partyLobbyChoice.rated);$('partyRated').textContent=partyLobbyChoice.rated?'★ RATED ON':'◀ RATED ▶'};
+ $('partyQuick').onclick=()=>launchParty(partyLobbyChoice.count-1);
+ const hostPublicButton=$('partyHostPublic'), hostPrivateButton=$('partyHostPrivate'), joinCodeButton=$('partyJoinCodeBtn'), joinCodeInput=$('partyJoinCode');
+ const runRoomAction=async(button,action,workingText)=>{
+   if(!button || button.dataset.busy==='1') return;
+   const original=button.textContent; button.dataset.busy='1'; button.disabled=true; button.textContent=workingText;
+   try { await action(); } catch(err) { console.error('Online room action:',err); ddStatus('Online action failed: '+(err?.message||'Please try again.')); }
+   finally { button.disabled=false; button.dataset.busy='0'; button.textContent=original; }
+ };
+ hostPublicButton.addEventListener('click',e=>{e.preventDefault();runRoomAction(hostPublicButton,()=>ddHostRoom(true),'CREATING…')});
+ hostPrivateButton.addEventListener('click',e=>{e.preventDefault();runRoomAction(hostPrivateButton,()=>ddHostRoom(false),'CREATING…')});
+ joinCodeInput.addEventListener('input',()=>{joinCodeInput.value=joinCodeInput.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4)});
+ joinCodeButton.addEventListener('click',e=>{e.preventDefault();const code=joinCodeInput.value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(code)){ddStatus('Type all 4 letters of the room code, then press JOIN.');joinCodeInput.focus();return;}runRoomAction(joinCodeButton,()=>ddJoinRoom(code),'JOINING…')});
+ joinCodeInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();joinCodeButton.click()}});
+ ddLoadPublicRooms();
+ setInterval(()=>{if(document.getElementById('ddPublicRooms'))ddLoadPublicRooms()},10000);
+}
+function launchParty(botCount,roomName=''){
+ const name=$('partyNames').value.trim().replace(/[<>"'&]/g,'').slice(0,22)||'Player 1';
+ const avatar=partyAvatars[partyLobbyChoice.avatar][0];
+ const botNames=['Bubbles','Coral','Nemo','Shelly','Finn','Guppy','Marina','Tide','Pebble'];
+ const bots=botNames.slice(0,Math.max(1,Math.min(9,botCount))).map((n,i)=>({name:n,isBot:true,avatar:partyAvatars[(i+1)%partyAvatars.length][0],skill:[.25,.55,.8,.4,.68,.62,.35,.9,.5][i]}));
+ start('party',String(Math.random()),'');
+ S.partyPlayers=[{name,isBot:false,avatar},...bots];S.partyScores=S.partyPlayers.map(()=>0);S.partyLives=S.partyPlayers.map(()=>3);S.partyRarity=S.partyPlayers.map(()=>0);S.partyTurn=0;S.partyRound=0;S.partyRoundVisited=new Set();S.partyUsed=new Set();S.partyLog=[];S.partyRated=partyLobbyChoice.rated;S.partyRoom=roomName;S.partyMaxHearts=5;S.partyFuseDuration=18000+Math.random()*9000;S.partyFuseEnd=performance.now()+S.partyFuseDuration;S.partyRoundCount=Math.min(7,S.list.length);document.body.classList.add('party-mode');document.body.classList.remove('party-lobby');partyTurnScreen();
+}
+function startPartyGame(){launchParty(Math.max(1,Math.min(5,parseInt($('partyBots').value,10)||2)));}
+function currentPartyPlayer(){return S.partyPlayers[S.partyTurn%S.partyPlayers.length]}
+function partyHearts(index=S.partyTurn%S.partyPlayers.length){const lives=S.partyLives[index]||0;return `<div class="party-hearts" aria-label="${lives} hearts remaining">${Array.from({length:S.partyMaxHearts||5},(_,i)=>`<span class="${i>=lives?'lost':''}">${i<3?'♥':'♡'}</span>`).join('')}</div><p class="party-life-note">${lives>0?`${lives} hearts remaining`:'ELIMINATED'} · BONUS HEARTS MAX 5</p>`}
+function activePartyCount(){return S.partyLives.filter(n=>n>0).length}
+function advancePartyTurn(){for(let tries=0;tries<S.partyPlayers.length;tries++){S.partyTurn=(S.partyTurn+1)%S.partyPlayers.length;if(S.partyLives[S.partyTurn]>0)return true}return false}
+function partyNextTurn(holderIndex){S.partyRoundVisited.add(holderIndex);if(activePartyCount()<=1)return false;const active=S.partyLives.map((n,i)=>n>0?i:-1).filter(i=>i>=0);if(active.every(i=>S.partyRoundVisited.has(i))){S.partyRound++;S.partyRoundVisited.clear();S.partyUsed.clear()}advancePartyTurn();return activePartyCount()>1&&S.partyRound<S.partyRoundCount}
+function losePartyHeart(){if(S.mode!=='party')return;const idx=S.partyTurn%S.partyPlayers.length;S.partyLives[idx]=Math.max(0,S.partyLives[idx]-1)}
+function partyQuestion(){return S.list[S.partyRound%S.list.length]}
+function partyTurnScreen(){
+ if(!S||S.mode!=='party')return;clearInterval(S.iv);clearTimeout(S.botTimer);
+ if(activePartyCount()<=1||S.partyRound>=S.partyRoundCount){partyResults();return}
+ const player=currentPartyPlayer(),q=partyQuestion(),bot=player.isBot,used=[...S.partyUsed];
+ const spots=[[50,72],[35,43],[65,43],[50,88],[22,63],[78,63],[30,82],[70,82],[50,30],[14,38]];
+ const tokens=S.partyPlayers.map((pl,i)=>{const [x,y]=spots[i%spots.length],lives=S.partyLives[i];return `<div class="party-player-token ${i===S.partyTurn?'active':''} ${lives<=0?'out':''}" style="left:${x}%;top:${y}%"><span class="party-player-avatar">${pl.avatar||'🐡'}</span><div class="party-player-platform"></div><div class="party-player-name">${pl.name}</div><div class="party-player-hearts">${'♥'.repeat(lives)}<span class="empty">${'♥'.repeat(Math.max(0,3-lives))}</span></div>${i===S.partyTurn?'<div class="turn-mark">HAS THE PUFFER</div>':''}</div>`}).join('');
+ const chat=S.partyLog.slice(-9).map(x=>`<div class="party-chat-line">› ${x}</div>`).join('')||'<div class="party-chat-line">› players joined</div>';
+ const latest=S.partyLog.length?S.partyLog[S.partyLog.length-1]:'';
+ app.innerHTML=`<div class="party-arena">
+ <button class="party-leave" id="partyQuit" aria-label="Leave party">☰ &nbsp; EXIT</button>
+ <div class="party-hud"><div class="party-hud-box"><small>${S.partyRated?'RATED':'UNRATED'} · ${Math.max(1,Math.ceil((S.partyFuseEnd-performance.now())/1000))}S</small><strong>${(S.partyRoom||'LOCAL').toUpperCase().slice(0,4)}</strong></div><div class="party-muted-count">CATEGORY ${S.partyRound+1}</div><div class="party-hud-box right"><small>FLOATING</small><strong>${activePartyCount()}/${S.partyPlayers.length}</strong></div></div>
+ <div class="party-category-card"><small>CATEGORY ${S.partyRound+1}</small><h2>${q.t}</h2><p>▼ ANY VALID NEW ANSWER PASSES THE PUFFER ▼</p></div>
+ <div class="party-fuse-mini"><i id="partyFuseBar"></i></div>
+ <div class="party-players">${tokens}</div>
+ <div class="party-puffer-center"><span class="party-puffer-live" id="partyInflate">🐡</span><div class="party-puffer-shadow"></div></div>
+ ${latest?`<div class="party-answer-bubble">${latest.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`:''}
+ <aside class="party-chat"><h3>CHAT ─────────────</h3><div class="party-chat-list" id="partyChatList">${chat}</div><div class="party-chat-compose"><input id="partyChatInput" type="text" maxlength="80" placeholder="say something…"><button id="partyChatSend">SEND</button></div></aside>
+ <div class="party-bottom-status" id="ms">${bot?'BOT IS THINKING…':'YOUR PUFFER · TYPE AN ANSWER'}</div>
+ <div class="party-bottom-bar"><div class="party-my-heart">♥${S.partyLives[S.partyTurn]}</div><div class="party-input-wrap"><label for="in">${bot?player.name.toUpperCase()+' IS THINKING':'YOUR PUFFER'}</label><input class="party-turn-input" type="text" id="in" autocomplete="off" autocapitalize="none" ${bot?'disabled placeholder="Bot is thinking…"':'placeholder="your puffer - type!"'}></div><button class="party-send" id="go" ${bot?'disabled':''}>${bot?'WAIT…':'SEND'}</button></div>
+ </div>`;
+ const inp=$('in');if(!bot)inp.focus();inp.onkeydown=e=>{if(e.key==='Enter')partySubmit()};$('go').onclick=partySubmit;$('partyQuit').onclick=()=>{clearInterval(S.iv);clearTimeout(S.botTimer);document.body.classList.remove('party-mode');home()};
+ const sendChat=()=>{const v=$('partyChatInput').value.trim();if(!v)return;S.partyLog.push(`${player.name}: ${v.replace(/[<>]/g,'')}`);$('partyChatInput').value='';const list=$('partyChatList');list.innerHTML=S.partyLog.slice(-9).map(x=>`<div class="party-chat-line">› ${x.replace(/[<>]/g,'')}</div>`).join('');list.scrollTop=list.scrollHeight};
+ $('partyChatSend').onclick=sendChat;$('partyChatInput').onkeydown=e=>{if(e.key==='Enter')sendChat()};
+ S.iv=setInterval(partyTick,100);partyTick();
+ if(bot){S.botTimer=setTimeout(()=>{if(!S||S.mode!=='party'||!currentPartyPlayer().isBot)return;const idx=partyBotAnswer(q,player);if(idx>=0)partyAccept(idx);else partyPop();},800+Math.random()*1700)}
+}
+function partyBotAnswer(q,player){const available=q.a.map((_,i)=>i).filter(i=>!S.partyUsed.has(norm(q.a[i][0])));if(!available.length)return -1;const boost=S.adminRareBoost||0,exponent=1.2-player.skill*.85,weights=available.map(i=>Math.pow(Math.max(q.p[i],.0001),Math.max(.08,exponent/(1+boost*.65))));let r=Math.random()*weights.reduce((a,b)=>a+b,0);for(let j=0;j<available.length;j++){r-=weights[j];if(r<=0)return available[j]}return available[available.length-1]}
+function partyTick(){if(!S||S.mode!=='party')return;const left=Math.max(0,S.partyFuseEnd-performance.now()),fraction=left/S.partyFuseDuration,bar=$('partyFuseBar'),fish=$('partyInflate');if(bar)bar.style.width=(fraction*100)+'%';if(fish){fish.style.transform=`scale(${1+(1-fraction)*.48})`;fish.classList.toggle('tense',fraction<.3)}if(left<=0)partyPop()}
+function partySubmit(){if(!S||S.mode!=='party'||currentPartyPlayer().isBot)return;const q=partyQuestion(),v=$('in').value.trim(),idx=find(q,v),ms=$('ms');if(!v)return;if(idx<0){ms.textContent='Not a valid answer for this category. Try another one!';return}if(S.partyUsed.has(norm(q.a[idx][0]))){ms.textContent='That answer was already used this round. Think of a different one!';return}partyAccept(idx)}
+function partyAccept(idx){if(!S||S.mode!=='party')return;const q=partyQuestion(),answer=q.a[idx][0],prob=q.p[idx],rarity=Math.max(1,Math.round((1-prob)*35));const playerIndex=S.partyTurn;S.partyUsed.add(norm(answer));S.partyLog.push(`${currentPartyPlayer().name}: ${answer}`);const score=pts(prob);S.partyScores[playerIndex]+=score;S.total+=score;S.partyRarity[playerIndex]=Math.min(100,S.partyRarity[playerIndex]+rarity);if(S.partyRarity[playerIndex]>=100&&S.partyLives[playerIndex]<S.partyMaxHearts){S.partyLives[playerIndex]++;S.partyRarity[playerIndex]-=100;S.partyLog.push(`✨ ${currentPartyPlayer().name} earned a bonus heart!`)}
+ const remaining=Math.max(0,S.partyFuseEnd-performance.now());if(!partyNextTurn(playerIndex)){partyResults();return}
+ // The fuse is shared; when almost empty, the next holder gets a tiny safety buffer.
+ const safety=remaining<1800?2800:0;S.partyFuseEnd+=safety;partyTurnScreen();
+}
+function partyPop(){if(!S||S.mode!=='party'||S.partyPopping)return;S.partyPopping=true;clearInterval(S.iv);clearTimeout(S.botTimer);const holder=currentPartyPlayer(),idx=S.partyTurn;losePartyHeart();const lost=S.partyLives[idx];S.partyLog.push(`💥 ${holder.name} held the puffer when it popped.`);if(lost<=0){S.partyLog.push(`${holder.name} was eliminated.`)}
+ if(activePartyCount()<=1){partyResults();return}
+ if(!partyNextTurn(idx)){partyResults();return}
+ S.partyFuseDuration=18000+Math.random()*9000;S.partyFuseEnd=performance.now()+S.partyFuseDuration;S.partyPopping=false;partyTurnScreen();
+}
+function archive(){document.body.classList.remove("home-mode");app.innerHTML=`<div class="card"><h2>Archive</h2><ul class="list">${[1,2,3,4,5,6,7].map(n=>{const d=ago(n),h=D.hist[d];return`<li><span>${d}</span><button class="chip" data-d="${d}">${h?h.score+" pts · replay":"Play"}</button></li>`}).join("")}</ul><button class="btn" id="bk">Back</button></div>`;
+ app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>start("archive",b.dataset.d));$("bk").onclick=home}
+
+function leaderboard(){document.body.classList.remove("home-mode");
+ const rows=[...D.leaderboard].sort((a,b)=>b.score-a.score).slice(0,10);
+ app.innerHTML=`<div class="card"><h2>Local leaderboard</h2><p class="mut">Top dives saved on this device.</p>
+ ${rows.length?`<ol class="list">${rows.map((r,i)=>`<li><span>${i+1}. ${r.zone}</span><b>${r.score} pts</b></li>`).join("")}</ol>`:`<p class="mut">No dives recorded yet. Complete a dive to set the first score!</p>`}
+ <button class="btn" id="bk">Back</button></div>`;$("bk").onclick=home
+}
+function stats(){document.body.classList.remove("home-mode");const h=Object.values(D.hist);const avg=h.length?Math.round(h.reduce((a,b)=>a+b.score,0)/h.length):0;
+ app.innerHTML=`<div class="card"><h2>Stats</h2><ul class="list"><li><span>Dives played</span><b>${D.played}</b></li><li><span>Current streak</span><b>${D.streak}</b></li><li><span>Best score</span><b>${D.best}</b></li><li><span>Average (saved dives)</span><b>${avg}</b></li></ul><button class="btn" id="bk">Back</button></div>`;$("bk").onclick=home}
+
+function showQ(){if(S&&S.mode==="party"){partyTurnScreen();return}document.body.classList.remove("home-mode","party-mode");document.body.classList.add("dive-mode");const q=S.list[S.i];S.t0=performance.now();S.correction="";setDepth(depth());
+ const doneBars=Array.from({length:S.n},(_,i)=>`<i class="${i<S.i?'done':''}"></i>`).join("");
+ app.innerHTML=`<section class="dive-screen"><div class="dive-surface"></div><div class="dive-sea-fill" aria-hidden="true"></div><div class="dive-bubbles" aria-hidden="true"><i style="--x:5%;--s:7px;--t:7s;--delay:-1s"></i><i style="--x:13%;--s:4px;--t:9s;--delay:-3s"></i><i style="--x:22%;--s:9px;--t:8s;--delay:-5s"></i><i style="--x:31%;--s:5px;--t:10s;--delay:-2s"></i><i style="--x:43%;--s:8px;--t:7s;--delay:-4s"></i><i style="--x:52%;--s:4px;--t:11s;--delay:-6s"></i><i style="--x:61%;--s:10px;--t:9s;--delay:-2s"></i><i style="--x:70%;--s:5px;--t:8s;--delay:-5s"></i><i style="--x:81%;--s:7px;--t:10s;--delay:-3s"></i><i style="--x:92%;--s:4px;--t:7s;--delay:-1s"></i><i style="--x:37%;--s:3px;--t:12s;--delay:-8s"></i><i style="--x:76%;--s:3px;--t:11s;--delay:-7s"></i></div><div class="dive-plankton" aria-hidden="true"><i style="--x:0%;--y:0%;--s:2px;--t:7s;--delay:-0s"></i><i style="--x:37%;--y:23%;--s:3px;--t:8s;--delay:-1s"></i><i style="--x:74%;--y:46%;--s:4px;--t:9s;--delay:-2s"></i><i style="--x:14%;--y:69%;--s:5px;--t:10s;--delay:-3s"></i><i style="--x:51%;--y:4%;--s:2px;--t:11s;--delay:-4s"></i><i style="--x:88%;--y:27%;--s:3px;--t:12s;--delay:-5s"></i><i style="--x:28%;--y:50%;--s:4px;--t:7s;--delay:-6s"></i><i style="--x:65%;--y:73%;--s:5px;--t:8s;--delay:-7s"></i><i style="--x:5%;--y:8%;--s:2px;--t:9s;--delay:-8s"></i><i style="--x:42%;--y:31%;--s:3px;--t:10s;--delay:-0s"></i><i style="--x:79%;--y:54%;--s:4px;--t:11s;--delay:-1s"></i><i style="--x:19%;--y:77%;--s:5px;--t:12s;--delay:-2s"></i><i style="--x:56%;--y:12%;--s:2px;--t:7s;--delay:-3s"></i><i style="--x:93%;--y:35%;--s:3px;--t:8s;--delay:-4s"></i><i style="--x:33%;--y:58%;--s:4px;--t:9s;--delay:-5s"></i><i style="--x:70%;--y:81%;--s:5px;--t:10s;--delay:-6s"></i><i style="--x:10%;--y:16%;--s:2px;--t:11s;--delay:-7s"></i><i style="--x:47%;--y:39%;--s:3px;--t:12s;--delay:-8s"></i><i style="--x:84%;--y:62%;--s:4px;--t:7s;--delay:-0s"></i><i style="--x:24%;--y:85%;--s:5px;--t:8s;--delay:-1s"></i><i style="--x:61%;--y:20%;--s:2px;--t:9s;--delay:-2s"></i><i style="--x:1%;--y:43%;--s:3px;--t:10s;--delay:-3s"></i><i style="--x:38%;--y:66%;--s:4px;--t:11s;--delay:-4s"></i><i style="--x:75%;--y:1%;--s:5px;--t:12s;--delay:-5s"></i><i style="--x:15%;--y:24%;--s:2px;--t:7s;--delay:-6s"></i><i style="--x:52%;--y:47%;--s:3px;--t:8s;--delay:-7s"></i><i style="--x:89%;--y:70%;--s:4px;--t:9s;--delay:-8s"></i><i style="--x:29%;--y:5%;--s:5px;--t:10s;--delay:-0s"></i></div><div class="dive-fauna" aria-hidden="true"></div><div class="dive-boat"><i class="mast"></i><i class="flag"></i><i class="cabin"></i><i class="hull"></i></div>
+ <div class="dive-hud"><div class="dive-hud-box"><small>DEPTH</small><strong id="depthRead">${depth().toLocaleString()}m</strong></div><div class="dive-hud-box score"><small>SCORE</small><strong>${S.total}</strong></div></div><aside class="vertical-depth-meter" aria-label="Current depth"><div class="vdm-heading">DEPTH</div><div class="vdm-track"><i id="depthMeterFill"></i><span class="vdm-tick vdm-top">0 m</span><span class="vdm-tick vdm-mid">5,500 m</span><span class="vdm-tick vdm-bottom">11,000 m</span></div><strong id="depthMeterValue">${depth().toLocaleString()} m</strong></aside><div class="dive-zone-label" id="zoneRead">${zoneOf(depth()/110)}</div>
+ <div class="dive-progress"><div class="dive-progress-track">${doneBars}<i class="done" style="opacity:.25"></i></div><small>PROMPT ${S.i+1} OF ${S.n}</small></div>
+ <div class="dive-prompt"><small>PROMPT ${S.i+1} OF ${S.n}</small><h2 id="qq">${q.t}</h2><p>▼ RARER ANSWERS SINK DEEPER ▼</p></div>
+ <div class="dive-msg" id="ms" role="status" aria-live="polite"></div><div class="dive-timer"><span id="tl">25s</span> &nbsp; · &nbsp; TIME REMAINING</div>
+ <div class="dive-bottom"><div class="dive-answer-wrap"><input type="text" id="in" autocomplete="off" autocapitalize="none" enterkeyhint="go" placeholder="Type your answer…" aria-label="Your answer"><button class="dive-send" id="go">SEND</button></div></div></section>`;
+ setDepth(depth(),2200);seedFauna();const inp=$("in");inp.focus();inp.onkeydown=e=>{if(e.key==="Enter")submit()};$("go").onclick=submit;
+ clearInterval(S.iv);S.iv=setInterval(tick,100);tick();
+}
+function tick(){if(S&&S.mode==="party"){partyTick();return}if(!S)return;const rem=Math.max(0,25-(performance.now()-S.t0)/1000),tb=$("tb");
+ if(tb){tb.style.width=rem/25*100+"%";tb.parentNode.classList.toggle("low",rem<6)}$("tl").textContent=Math.ceil(rem)+"s";const dr=$("depthRead");if(dr)dr.textContent=depth().toLocaleString()+"m";if(rem<=0)reveal(-1)}
+function submit(){if(S&&S.mode==="party"){partySubmit();return}const q=S.mode==="party"?S.list[S.i%S.list.length]:S.list[S.i],v=$("in").value,i=find(q,v),ms=$("ms");if(!v.trim())return;
+ const bad=m=>{ms.textContent=m;const c=$("in");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake")};
+ if(i<0){if(S.mode==='party'){losePartyHeart();const left=S.partyLives[S.partyTurn%S.partyPlayers.length];if(left<=0){ms.textContent="💔 No hearts left! You're out of this party.";return reveal(-1,true)}ms.textContent=`💔 Wrong answer! ${left} ${left===1?'heart':'hearts'} left — try again.`;const h=document.querySelector('.party-hearts');if(h)h.outerHTML=partyHearts();}else bad("Not quite — check your spelling and try again.");return}
+ if(S.used.has(norm(q.a[i][0]))){if(S.mode==='party'){losePartyHeart();const left=S.partyLives[S.partyTurn%S.partyPlayers.length];if(left<=0){ms.textContent="💔 No hearts left! You're out of this party.";return reveal(-1,true)}ms.textContent=`💔 That answer was already used. ${left} hearts left.`;const h=document.querySelector('.party-hearts');if(h)h.outerHTML=partyHearts();}else bad("You already used that answer this dive.");return}
+ S.correction=norm(v)!==norm(q.a[i][0])?q.a[i][0]:"";
+ reveal(i)}
+function showAnswerDive(answer){
+ const fish=$('fish');const r=fish?fish.getBoundingClientRect():{left:innerWidth*.72,top:innerHeight*.4};
+ const tag=document.createElement('div');tag.className='answer-sink-tag';tag.textContent=String(answer).toUpperCase();
+ tag.style.setProperty('--fish-left',Math.min(innerWidth-110,Math.max(110,r.left+25))+'px');
+ tag.style.setProperty('--fish-top',Math.min(innerHeight-100,Math.max(90,r.top+8))+'px');
+ document.body.appendChild(tag);setTimeout(()=>tag.remove(),1750);
+}
+function reveal(i,heartAlreadyLost=false){
+ clearInterval(S.iv);clearTimeout(S.botTimer);const q=S.mode==="party"?S.list[S.i%S.list.length]:S.list[S.i],rem=Math.max(0,25-(performance.now()-S.t0)/1000);if(S.mode==="party"&&i<0&&!heartAlreadyLost)losePartyHeart();
+ let ans="—",p=1,sc=0,tr=[0,"Missed","⬛","t5"];
+ if(i>=0){
+  ans=q.a[i][0];p=q.p[i];sc=pts(p);tr=tierOf(p);
+  // Local admin reward: upgrade the next accepted answer in a regular dive.
+  if(S.adminForceKrillion){p=0.00001;sc=pts(p);tr=tierOf(p);S.adminForceKrillion=false;}
+  if(D.speed)sc+=Math.round(rem/25*10);S.used.add(norm(ans))
+ }
+ const d0=depth();S.total+=sc;if(i>=0&&S.mode!=="party"){const rarityDiveMeters={"Schooler":700,"Plankton":1800,"Rare":3500,"Deep Cut":6500,"One in a Krillion":10000};S.diveDepth=Math.min(11000,(S.diveDepth||0)+(rarityDiveMeters[tr[1]]||0));}if(S.mode==="party")S.partyScores[S.partyTurn%S.partyPlayers.length]+=sc;S.res.push([tr[2],ans,tr[1],sc,p]);const gain=depth()-d0;
+ const renderResult=()=>{
+  const last=S.i===S.n-1;
+  const scene=document.querySelector(".dive-screen");
+  const panel=document.createElement("div");panel.className="dive-result-panel";
+  panel.innerHTML=`<div class="card">${gauge()}${S.mode==="party"?`<div class="party-turn">🐡 ${currentPartyPlayer().name} ${i>=0?`scored ${sc} points!`:"lost a heart!"}</div>${partyHearts()}`:""}<p class="mut">${q.t}</p><div role="status" aria-live="polite">
+  ${tr[1]==="Deep Cut"||tr[1]==="One in a Krillion"?`<div class="rare-banner">✨ INCREDIBLE FIND — RARE ANSWER! ✨</div>`:""}
+  <div class="big ${tr[3]} ${p<=.003&&i>=0?"rare-pop":""}">+${sc}</div><div class="badge ${tr[3]}">${tr[1]}</div><p class="mut" style="text-align:center">▼ ${gain.toLocaleString()} m deeper</p>
+  <p style="text-align:center">${i>=0?`${S.correction?`<span class="mut">Spelling corrected to <b>${S.correction}</b> ✓</span><br>`:""}<b>${p>=.1?Math.round(p*100):(p*100).toFixed(1)}%</b> of divers said “${ans}”`:"Time ran out. No points this time."}</p></div>
+  <button class="btn pri" id="nx">${last?"See results":"Next prompt"}</button></div>`;
+  if(scene)scene.appendChild(panel);else app.appendChild(panel);
+  if(navigator.vibrate)try{navigator.vibrate(sc>70?[20,40,20]:15)}catch(e){}
+  $("nx").focus();$("nx").onclick=()=>{S.i++;if(S.mode==="party"){advancePartyTurn();if(activePartyCount()<=1||S.i>=S.n)return finish()}last?finish():showQ()};
+ };
+ if(i>=0&&S.mode!=="party"){
+  setDepth(depth(),1600);showAnswerDive(ans);setTimeout(renderResult,1650);
+ }else{setDepth(depth(),900);renderResult()}
+}
+function finish(){const t=S.res.map(r=>r[0]);
+  D.leaderboard.push({score:S.total,zone:zoneOf(S.total/S.n),date:today()});
+  D.leaderboard=D.leaderboard.sort((a,b)=>b.score-a.score).slice(0,30);
+ if(S.mode==="party"){save();partyResults();return}
+ if(S.mode!=="free"){const d=S.seed;if(!D.hist[d]){D.hist[d]={score:S.total,tiers:t};D.played++;D.best=Math.max(D.best,S.total);
+  if(S.mode==="daily"){D.streak=D.last===ago(1)?D.streak+1:1;D.last=d}save()}}
+ else{D.played++;D.best=Math.max(D.best,S.total);save()}
+ results(S.total,S.res,false)}
+function partyResults(){cgGameplayStop();document.body.classList.remove("home-mode");
+ const ranked=S.partyPlayers.map((player,i)=>({name:player.name,isBot:player.isBot,score:S.partyScores[i],lives:S.partyLives[i]})).sort((a,b)=>b.lives-a.lives||b.score-a.score);
+ app.innerHTML=`<div class="card party-results"><div class="party-title">🐡 PUFFER PARTY!</div><h2>Party results</h2><p class="mut">The last puffer standing takes the crown! ${S.partyRated?' · ★ RATED MATCH':''}</p>
+ <div class="party-winner">🏆 ${ranked[0].name}</div><p class="mut" style="text-align:center">${ranked[0].lives} hearts remaining · ${ranked[0].score} points</p>
+ <ol class="list">${ranked.map(p=>`<li class="${p.lives===0?"party-eliminated":""}"><span>${p.isBot?"🤖":"🎮"} ${p.name} ${"♥".repeat(p.lives)}${"♡".repeat(3-p.lives)}</span><b>${p.score} pts</b></li>`).join("")}</ol>
+ <button class="btn pri" id="hm">Party again / Home</button></div>`;
+ $("hm").onclick=()=>{document.body.classList.remove("party-mode");home()};
+}
+function results(total,res,saved){cgGameplayStop();document.body.classList.remove("home-mode");const n=res.length,zone=zoneOf(total/n),grid=res.map(r=>r[0]).join("");
+ const d=Math.round(Math.min(1,total/(n*100))*11000);
+ const label=S&&S.mode==="free"&&!saved?"Unlimited":S&&!saved?S.seed:today();
+ const txt=`Fathom ${label}\n🌊 ${zone} · ${d.toLocaleString()} m · ${total} pts\n${grid}`;
+ app.innerHTML=`<div class="card"><p class="mut" style="text-align:center">You reached</p><div class="big t1" id="bd">0 m</div>
+ <div class="badge t2" id="zn">descending…</div><p class="badge">${total} points</p>
+ ${saved?`<p class="mut" style="text-align:center">${grid}</p>`:`<ul class="list">${res.map((r,i)=>`<li><span>${r[0]} ${S.list[i].t.replace("Name ","")}</span><span><b>${r[1]}</b> · +${r[3]}</span></li>`).join("")}</ul>`}
+ <button class="btn pri" id="sh">Share</button><button class="btn" id="hm">Home</button></div>`;
+ $("sh").onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){const a=document.createElement("textarea");a.value=txt;document.body.appendChild(a);a.select();try{ok=document.execCommand("copy")}catch(e2){}a.remove()}
+  $("sh").textContent=ok?"Copied!":"Copy failed";};
+ $("hm").onclick=home;
+ setDepth(0,1);const ms=matchMedia("(prefers-reduced-motion:reduce)").matches?1:2800;
+ setTimeout(()=>setDepth(d,ms),60);
+ const t0=performance.now(),el=$("bd");(function f(){const k=Math.min(1,(performance.now()-t0)/ms);if($("bd")!==el)return;el.textContent=Math.round(d*(1-(1-k)**3)).toLocaleString()+" m";if(k<1)requestAnimationFrame(f);else{const z=$("zn");if(z)z.textContent=zone}})()}
+
+
+/* ===== ADMIN PANEL: press Ctrl + Shift together to toggle ===== */
+function adminMessage(msg){
+ const el=document.getElementById('adminStatus');
+ if(el)el.textContent=msg;
+}
+function adminPlayerIndex(){
+ const el=document.getElementById('adminPlayer');
+ return el?Number(el.value):0;
+}
+function refreshAdminPlayers(){
+ const sel=document.getElementById('adminPlayer');
+ if(!sel)return;
+ const players=S&&S.mode==='party'&&S.partyPlayers?S.partyPlayers:[];
+ const old=Number(sel.value)||0;
+ sel.innerHTML=players.length?players.map((p,i)=>`<option value="${i}">${String(p.name).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}${p.isBot?' (BOT)':''}</option>`).join(''):'<option value="0">No active party players</option>';
+ sel.value=String(Math.min(old,Math.max(0,players.length-1)));
+}
+function refreshAdminStats(){
+ const idx=adminPlayerIndex(),active=S&&S.mode==='party'&&S.partyLives;
+ const stats=document.getElementById('adminStats');
+ if(stats)stats.textContent=active&&S.partyPlayers[idx]?`${S.partyPlayers[idx].name}: ${S.partyLives[idx]} hearts · ${S.partyScores[idx]||0} points · ${S.partyRarity[idx]||0}% rarity meter`:'Start a Puffer Party match to manage players.';
+}
+function toggleAdmin(){
+ const panel=document.getElementById('fathomAdmin');
+ if(!panel)return;
+ panel.classList.toggle('open');
+ if(panel.classList.contains('open')){refreshAdminPlayers();refreshAdminStats()}
+}
+function adminSetHearts(delta){
+ if(!S||S.mode!=='party'||!S.partyLives){adminMessage('Start a Puffer Party match first.');return}
+ const i=adminPlayerIndex();
+ S.partyLives[i]=Math.max(0,Math.min(S.partyMaxHearts||5,S.partyLives[i]+delta));
+ adminApplyRender();adminMessage(`${S.partyPlayers[i].name} now has ${S.partyLives[i]} hearts.`);
+}
+function adminApplyRender(){
+ if(S&&S.mode==='party'&&typeof partyTurnScreen==='function')partyTurnScreen();
+ refreshAdminPlayers();refreshAdminStats();
+}
+function adminSetLives(value){
+ if(!S||S.mode!=='party'||!S.partyLives){adminMessage('Start a Puffer Party match first.');return}
+ const i=adminPlayerIndex(),v=Math.max(0,Math.min(S.partyMaxHearts||5,Number(value)||0));
+ S.partyLives[i]=v;adminApplyRender();adminMessage(`${S.partyPlayers[i].name} set to ${v} hearts.`);
+}
+function adminSetTurn(){
+ if(!S||S.mode!=='party'||!S.partyPlayers){adminMessage('Start a Puffer Party match first.');return}
+ const i=adminPlayerIndex();
+ if(S.partyLives[i]<=0)S.partyLives[i]=1;
+ S.partyTurn=i;S.partyPopping=false;S.partyFuseEnd=performance.now()+(S.partyFuseDuration||22000);
+ clearInterval(S.iv);clearTimeout(S.botTimer);
+ adminApplyRender();adminMessage(`${S.partyPlayers[i].name} has the puffer.`);
+}
+function adminGrantKrillion(){
+ if(!S||S.mode==='party'||!S.list||S.i>=S.n){adminMessage('Start a regular dive first.');return}
+ S.adminForceKrillion=true;
+ adminMessage('🟨 One in a Krillion armed! Your next accepted answer gets the rarest tier.');
+ const b=document.getElementById('adminGrantKrillion');if(b){b.textContent='KRILLION ARMED ✓';b.classList.add('admin-good')}
+}
+function adminRareBoost(value){
+ if(!S||S.mode!=='party'){adminMessage('Rare-answer boost applies during Puffer Party.');return}
+ S.adminRareBoost=Math.max(0,Math.min(20,Number(value)||0));
+ const out=document.getElementById('adminRareValue');
+ if(out)out.textContent=S.adminRareBoost+'×';
+ adminMessage('Bot rare-answer boost updated for this match.');
+}
+function adminEliminate(){
+ if(!S||S.mode!=='party'||!S.partyLives){adminMessage('Start a Puffer Party match first.');return}
+ const i=adminPlayerIndex();S.partyLives[i]=0;adminApplyRender();adminMessage(`${S.partyPlayers[i].name} eliminated.`);
+}
+function adminRevive(){
+ if(!S||S.mode!=='party'||!S.partyLives){adminMessage('Start a Puffer Party match first.');return}
+ const i=adminPlayerIndex();S.partyLives[i]=Math.max(1,Math.min(S.partyMaxHearts||5,3));adminApplyRender();adminMessage(`${S.partyPlayers[i].name} revived with ${S.partyLives[i]} hearts.`);
+}
+(function installAdminPanel(){
+ const panel=document.createElement('div');
+ panel.id='fathomAdmin';
+ panel.innerHTML=`<section class="admin-card" role="dialog" aria-modal="true" aria-label="Fathom admin panel">
+ <button class="admin-close" id="adminClose">CLOSE ✕</button>
+ <h2>⚙ ADMIN CONTROL</h2><p class="admin-sub">LOCAL MATCH CONTROLS · Ctrl + Shift toggles this panel</p>
+ <label for="adminPlayer">PLAYER</label><select id="adminPlayer"><option value="0">No active party players</option></select>
+ <div id="adminStats" class="admin-sub">Start a Puffer Party match to manage players.</div>
+ <label>HEARTS</label><div class="admin-row">
+ <button id="adminHeartDown">−1 HEART</button><button id="adminHeartUp" class="admin-good">+1 HEART</button>
+ <button id="adminEliminate" class="admin-danger">ELIMINATE</button><button id="adminRevive" class="admin-good">REVIVE</button>
+ </div>
+ <label for="adminSetHeart">SET EXACT HEARTS (0–5)</label><div class="admin-row"><input id="adminSetHeart" type="number" min="0" max="5" value="5"><button id="adminSetHeartBtn">SET HEARTS</button></div>
+ <label>NORMAL DIVE REWARD</label>
+ <div class="admin-row"><button id="adminGrantKrillion" class="admin-good">GIVE ME ONE IN A KRILLION</button></div>
+ <p class="admin-tip">Arms your next accepted answer in a regular local dive as One in a Krillion. It is a one-use practice reward.</p>
+ <label for="adminRare">BOT RAREST-ANSWER BOOST <span id="adminRareValue">0×</span></label>
+ <input id="adminRare" type="range" min="0" max="20" value="0" step="1">
+ <div class="admin-row"><button id="adminMakeTurn">GIVE PLAYER THE PUFFER</button><button id="adminRefresh">REFRESH PLAYERS</button></div>
+ <p class="admin-status" id="adminStatus">Ready. Open a Puffer Party match to use player controls.</p>
+ <p class="admin-tip">These controls affect this browser's local practice match only. They do not control other people's devices or real online players. Rare-answer boost changes bot answer selection; 0× disables the boost.</p>
+ </section>`;
+ document.body.appendChild(panel);
+ document.addEventListener('keydown',e=>{
+   if(e.ctrlKey&&e.shiftKey&&!e.repeat){e.preventDefault();toggleAdmin()}
+   if(e.key==='Escape'&&panel.classList.contains('open'))panel.classList.remove('open');
+ });
+ panel.addEventListener('click',e=>{if(e.target===panel)panel.classList.remove('open')});
+ document.getElementById('adminClose').onclick=()=>panel.classList.remove('open');
+ document.getElementById('adminPlayer').onchange=refreshAdminStats;
+ document.getElementById('adminHeartDown').onclick=()=>adminSetHearts(-1);
+ document.getElementById('adminHeartUp').onclick=()=>adminSetHearts(1);
+ document.getElementById('adminEliminate').onclick=adminEliminate;
+ document.getElementById('adminRevive').onclick=adminRevive;
+ document.getElementById('adminSetHeartBtn').onclick=()=>adminSetLives(document.getElementById('adminSetHeart').value);
+ document.getElementById('adminGrantKrillion').onclick=adminGrantKrillion;
+ document.getElementById('adminRare').oninput=e=>adminRareBoost(e.target.value);
+ document.getElementById('adminMakeTurn').onclick=adminSetTurn;
+ document.getElementById('adminRefresh').onclick=()=>{refreshAdminPlayers();refreshAdminStats();adminMessage('Player list refreshed.')};
+})();
+
+/* ===== BOOT ===== */
+(function(){const b=$("bubbles");for(let i=0;i<14;i++){const s=document.createElement("span"),z=6+Math.random()*22;
+ s.style.cssText=`left:${Math.random()*100}%;width:${z}px;height:${z}px;animation-duration:${10+Math.random()*14}s;animation-delay:${-Math.random()*20}s`;b.appendChild(s)}})();
+setDepth(0,1);
+$("closeHow").onclick=()=>$("how").close();
+home();if(location.hash==="#party"){party();}if(!D.seen){D.seen=true;save();$("how").showModal()}
+</script></body></html>
